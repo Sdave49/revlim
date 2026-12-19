@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://revlim.dev/schemas/telemetry.v1.json",
+  "title": "RevLim Telemetry & Demo Trace Schema v1",
+  "type": "object",
+  "required": ["schema_version", "event_type", "request_id", "timestamp_ms", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "session_status",
+        "request_started",
+        "step_evaluated",
+        "pivot_protected",
+        "exit_triggered",
+        "fail_open",
+        "stream_complete"
+      ]
+    },
+    "request_id": { "type": "string", "minLength": 1 },
+    "timestamp_ms": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" }
+  },
+  "$defs": {
+    "step_metrics": {
+      "type": "object",
+      "required": [
+        "step_index",
+        "char_count",
+        "est_tokens_total",
+        "provisional_answer_seen",
+        "reflection_hit",
+        "rpdi_lex",
+        "phi_max",
+        "jaccard_max",
+        "q_ratio",
+        "k_rev",
+        "ner_ratio",
+        "consecutive_strikes",
+        "eval_ms",
+        "decision"
+      ],
+      "properties": {
+        "step_index": { "type": "integer", "minimum": 0 },
+        "char_count": { "type": "integer", "minimum": 0 },
+        "est_tokens_total": { "type": "integer", "minimum": 0 },
+        "provisional_answer_seen": { "type": "boolean" },
+        "reflection_hit": { "type": "boolean" },
+        "rpdi_lex": { "type": "number", "minimum": 0 },
+        "phi_max": { "type": "number", "minimum": -1, "maximum": 1.0001 },
+        "jaccard_max": { "type": "number", "minimum": 0, "maximum": 1 },
+        "q_ratio": { "type": "number", "minimum": 0, "maximum": 1.0001 },
+        "k_rev": { "type": "integer", "minimum": 0 },
+        "ner_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "consecutive_strikes": { "type": "integer", "minimum": 0 },
+        "eval_ms": { "type": "number", "minimum": 0 },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "CONTINUE",
+            "PIVOT_PROTECTED",
+            "STRIKE_RECORDED",
+            "CONVERGED_EXIT",
+            "LOOP_BREAKER_EXIT",
+            "FAIL_OPEN"
+          ]
+        },
+        "pca_2d": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "capability_mode": {
+      "type": "string",
+      "enum": ["FULL_ACTIVE", "GATED_ACTIVE", "WATCHDOG_LOOP_BREAKER", "WATCHDOG_ONLY"]
+    }
+  }
+}

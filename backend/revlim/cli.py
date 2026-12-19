@@ -1,0 +1,196 @@
+"""Command-line entrypoint for RevLim diagnostics (`revlim doctor`)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import starlette
+from pydantic import ValidationError
+
+from revlim.config import RevLimSettings, is_loopback_host, scrub_secrets
+
+MIN_STARLETTE_VERSION = (0, 50, 0)
+
+
+def _parse_version_tuple(version_str: str) -> tuple[int, ...]:
+    parts: list[int] = []
+    for segment in version_str.split("."):
+        digits = "".join(ch for ch in segment if ch.isdigit())
+        if not digits:
+            break
+        parts.append(int(digits))
+    return tuple(parts)
+
+
+def find_telemetry_schema(start: Path | None = None) -> Path | None:
+    """Locate docs/TELEMETRY_SCHEMA.json relative to CWD or package parents."""
+    candidates: list[Path] = []
+    base = Path.cwd() if start is None else start
+    candidates.append(base / "docs" / "TELEMETRY_SCHEMA.json")
+    for parent in Path(__file__).resolve().parents:
+        candidates.append(parent / "docs" / "TELEMETRY_SCHEMA.json")
+
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def _session_token_bits(token: str) -> int:
+    try:
+        return len(bytes.fromhex(token)) * 8
+    except ValueError:
+        return len(token.encode("utf-8")) * 8
+
+
+def collect_doctor_report() -> dict[str, Any]:
+    """Collect runtime, security, and schema health invariants without exposing secrets."""
+    python_313 = sys.version_info[:2] == (3, 13)
+    gil_checker = getattr(sys, "_is_gil_enabled", None)
+    gil_enabled = bool(gil_checker()) if callable(gil_checker) else True
+
+    starlette_ver = getattr(starlette, "__version__", "0.0.0")
+    starlette_ipv6_ready = _parse_version_tuple(starlette_ver) >= MIN_STARLETTE_VERSION
+
+    schema_path = find_telemetry_schema()
+    schema_valid = False
+    schema_id: str | None = None
+    if schema_path is not None:
+        try:
+            schema_doc = json.loads(schema_path.read_text(encoding="utf-8"))
+            schema_id = schema_doc.get("$id")
+            schema_valid = isinstance(schema_doc, dict) and "$schema" in schema_doc
+        except (OSError, json.JSONDecodeError):
+            schema_valid = False
+
+    config_error: str | None = None
+    host = ""
+    port = 0
+    allow_non_loopback = False
+    loopback_only = False
+    session_token_bits = 0
+    offline_tier0 = False
+    uvicorn_http = "h11"
+
+    try:
+        settings = RevLimSettings()
+        host = settings.host
+        port = settings.port
+        allow_non_loopback = settings.allow_non_loopback
+        loopback_only = is_loopback_host(settings.host)
+        session_token_bits = _session_token_bits(settings.session_token)
+        offline_tier0 = settings.offline_tier0
+        uvicorn_http = settings.uvicorn_http
+    except ValidationError as exc:
+        config_error = scrub_secrets(str(exc))
+
+    all_ok = (
+        python_313
+        and gil_enabled
+        and starlette_ipv6_ready
+        and config_error is None
+        and loopback_only
+        and session_token_bits >= 256
+        and schema_valid
+    )
+
+    return {
+        "status": "ok" if all_ok else "error",
+        "os": platform.system(),
+        "python_version": platform.python_version(),
+        "python_313": python_313,
+        "gil_enabled": gil_enabled,
+        "utf8_mode": bool(sys.flags.utf8_mode),
+        "pythonutf8_env": os.environ.get("PYTHONUTF8", "") == "1",
+        "starlette_version": starlette_ver,
+        "starlette_ipv6_ready": starlette_ipv6_ready,
+        "uvicorn_http": uvicorn_http,
+        "host": host,
+        "port": port,
+        "allow_non_loopback": allow_non_loopback,
+        "loopback_only": loopback_only,
+        "session_token_bits": session_token_bits,
+        "offline_tier0": offline_tier0,
+        "telemetry_schema_valid": schema_valid,
+        "telemetry_schema_id": schema_id,
+        "openrouter_api_key_present": bool(os.environ.get("OPENROUTER_API_KEY")),
+        "config_error": config_error,
+    }
+
+
+def format_doctor_text(report: dict[str, Any]) -> str:
+    """Format doctor report as human-readable ASCII output."""
+    lines = [
+        f"RevLim Doctor: {report['status'].upper()}",
+        f"  OS: {report['os']}",
+        (
+            f"  Python: {report['python_version']} "
+            f"(3.13={report['python_313']}, GIL={report['gil_enabled']})"
+        ),
+        f"  UTF-8 mode: {report['utf8_mode']} (PYTHONUTF8={report['pythonutf8_env']})",
+        (
+            f"  Starlette: {report['starlette_version']} "
+            f"(IPv6 bracket fix={report['starlette_ipv6_ready']})"
+        ),
+        f"  Uvicorn HTTP parser: {report['uvicorn_http']}",
+        (
+            f"  Bind target: {report['host']}:{report['port']} "
+            f"(loopback_only={report['loopback_only']})"
+        ),
+        f"  Session token bits: {report['session_token_bits']}",
+        f"  Offline Tier-0: {report['offline_tier0']}",
+        f"  Telemetry schema valid: {report['telemetry_schema_valid']}",
+        f"  OPENROUTER_API_KEY configured: {report['openrouter_api_key_present']} (redacted)",
+    ]
+    if report.get("config_error"):
+        lines.append(f"  Config error: {report['config_error']}")
+    return "\n".join(lines)
+
+
+def run_doctor(as_json: bool = False) -> int:
+    """Execute runtime diagnostic checks and write scrubbed output to stdout."""
+    report = collect_doctor_report()
+    rendered = json.dumps(report, indent=2) if as_json else format_doctor_text(report)
+    safe_output = scrub_secrets(rendered)
+    sys.stdout.write(safe_output + "\n")
+    sys.stdout.flush()
+    return 0 if report["status"] == "ok" else 1
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="revlim", description="RevLim CLI")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    doctor_parser = subparsers.add_parser("doctor", help="Check runtime and security invariants")
+    doctor_parser.add_argument("--json", action="store_true", help="Output diagnostics as JSON")
+    return parser
+
+
+def _configure_stdio_utf8() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="replace")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI entry point for revlim."""
+    _configure_stdio_utf8()
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "doctor":
+        return run_doctor(as_json=bool(args.json))
+    parser.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

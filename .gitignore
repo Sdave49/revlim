@@ -1,0 +1,41 @@
+# Python / Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+frontend/dist-demo/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Traces, Databases & Benchmark Outputs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+traces/
+benchmark/results/*.jsonl
+benchmark/results/*.json
+benchmark/results/*.sqlite*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

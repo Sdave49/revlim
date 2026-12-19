@@ -1,0 +1,76 @@
+name: RevLim CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  REVLIM_OFFLINE_TIER0: "1"
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run revlim doctor
+        shell: bash
+        run: |
+          revlim doctor
+          revlim doctor --json
+
+      - name: Lint backend
+        shell: bash
+        run: ruff check backend
+
+      - name: Run backend tests
+        shell: bash
+        run: python -m pytest backend/tests -v
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: |
+          if [ -f frontend/package-lock.json ]; then
+            npm --prefix frontend ci
+          else
+            npm --prefix frontend install
+          fi
+
+      - name: Run frontend contract tests
+        shell: bash
+        run: npm --prefix frontend test -- --run
+
+      - name: Build frontend (live and demo)
+        shell: bash
+        run: |
+          npm --prefix frontend run build
+          npm --prefix frontend run build:demo

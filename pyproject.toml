@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "revlim"
+version = "0.1.0"
+description = "The rev limiter for overthinking AI — CPU-only local streaming proxy, live Control Room, and reproducible benchmark."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi>=0.120.0",
+  "starlette>=0.50.0",
+  "uvicorn>=0.34.0",
+  "httpx>=0.28.0",
+  "pydantic>=2.10.0",
+  "pydantic-settings>=2.7.0",
+  "numpy>=2.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+  "ruff>=0.9.0",
+  "jsonschema>=4.23.0",
+]
+
+[project.scripts]
+revlim = "revlim.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/revlim"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["backend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
