@@ -1,0 +1,242 @@
+"""Preloadable model2vec embedder with deterministic Tier-0 pure-Python/NumPy fallback."""
+
+from __future__ import annotations
+
+import importlib
+import math
+import os
+import re
+import zlib
+
+import numpy as np
+
+DEFAULT_MODEL_NAME = "minishlab/blink-8M"
+DEFAULT_TIER0_DIM = 256
+_TOKEN_BYTES_RE = re.compile(rb"[a-z0-9_]+|[+\-*/=<>]+")
+_MAX_TIER0_CHARS = 2000
+
+
+def is_offline_tier0_enabled() -> bool:
+    """Return True when REVLIM_OFFLINE_TIER0 forces deterministic offline Tier-0 mode."""
+    raw = os.environ.get("REVLIM_OFFLINE_TIER0", "").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
+def _fmix32_bucket(val: int) -> int:
+    val &= 0xFFFFFFFF
+    val ^= val >> 16
+    val = (val * 0x85EBCA6B) & 0xFFFFFFFF
+    val ^= val >> 13
+    val = (val * 0xC2B2AE35) & 0xFFFFFFFF
+    val ^= val >> 16
+    return val
+
+
+def _fmix32_sign(val: int) -> int:
+    val = (val + 0x9E3779B9) & 0xFFFFFFFF
+    val ^= val >> 15
+    val = (val * 0x2C1B3C6D) & 0xFFFFFFFF
+    val ^= val >> 12
+    val = (val * 0x297A2D39) & 0xFFFFFFFF
+    val ^= val >> 15
+    return val
+
+
+def l2_normalize(vector: np.ndarray) -> np.ndarray:
+    """Validate finiteness and return an explicit L2-normalized 1D float64 vector."""
+    arr = np.asarray(vector, dtype=np.float64)
+    if arr.ndim != 1 or arr.size == 0:
+        raise ValueError("embedding vector must be a non-empty 1D array")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("embedding vector contains NaN or Inf")
+    norm = float(np.linalg.norm(arr))
+    if not math.isfinite(norm) or norm <= 1e-12:
+        raise ValueError("embedding vector has zero or non-finite L2 norm")
+    return arr / norm
+
+
+class Embedder:
+    """Embedding provider that preloads model2vec or falls back cleanly to Tier-0 hashing."""
+
+    def __init__(
+        self,
+        *,
+        model_name: str = DEFAULT_MODEL_NAME,
+        offline_tier0: bool | None = None,
+        tier0_dim: int = DEFAULT_TIER0_DIM,
+    ) -> None:
+        if tier0_dim < 16:
+            raise ValueError("tier0_dim must be >= 16")
+        self.model_name = model_name
+        self._offline_override = offline_tier0
+        self.tier0_dim = tier0_dim
+        self._model: object | None = None
+        self._model_dim: int | None = None
+        self._preloaded: bool = False
+
+    @property
+    def offline_tier0(self) -> bool:
+        """Return True if offline Tier-0 mode is active via config or environment."""
+        if self._offline_override is not None:
+            return self._offline_override
+        return is_offline_tier0_enabled()
+
+    @property
+    def backend_mode(self) -> str:
+        """Return active embedding backend ('model2vec' or 'tier0')."""
+        return "model2vec" if (self._model is not None and not self.offline_tier0) else "tier0"
+
+    @property
+    def active_dim(self) -> int:
+        """Return active embedding dimension for the selected backend."""
+        if self.backend_mode == "model2vec" and self._model_dim is not None:
+            return self._model_dim
+        return self.tier0_dim
+
+    @property
+    def is_preloaded(self) -> bool:
+        """Return True once preload() has been called."""
+        return self._preloaded
+
+    def preload(self, *, allow_network: bool = True, force: bool = False) -> str:
+        """Preload model2vec once at startup (lifespan) or select deterministic Tier-0."""
+        if self._preloaded and not force:
+            if self.offline_tier0:
+                self._model = None
+                self._model_dim = None
+            return self.backend_mode
+
+        self._preloaded = True
+        if self.offline_tier0:
+            self._model = None
+            self._model_dim = None
+            return self.backend_mode
+
+        try:
+            module = importlib.import_module("model2vec")
+            static_model_cls = module.StaticModel
+            if allow_network:
+                self._model = static_model_cls.from_pretrained(self.model_name)
+            else:
+                try:
+                    self._model = static_model_cls.from_pretrained(
+                        self.model_name,
+                        local_files_only=True,
+                    )
+                except Exception:
+                    # Strictly never retry without local_files_only when allow_network=False.
+                    self._model = None
+        except Exception:
+            self._model = None
+
+        self._model_dim = self._infer_model_dim(self._model)
+        return self.backend_mode
+
+    @staticmethod
+    def _infer_model_dim(model: object | None) -> int | None:
+        if model is None:
+            return None
+        for attr in ("dim", "embedding_dim"):
+            val = getattr(model, attr, None)
+            if isinstance(val, int) and val > 0:
+                return val
+        emb = getattr(model, "embedding", None)
+        shape = getattr(emb, "shape", None)
+        if isinstance(shape, tuple) and len(shape) >= 2 and isinstance(shape[-1], int):
+            return int(shape[-1])
+        return None
+
+    def embed(self, text: str) -> np.ndarray:
+        """Return an L2-normalized embedding vector without per-request model loading."""
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("input text must be a non-empty string")
+
+        if self._model is not None and not self.offline_tier0:
+            return self._encode_model2vec(text)
+        return self._tier0_embed(text)
+
+    def embed_batch(self, texts: list[str]) -> np.ndarray:
+        """Return a stacked 2D matrix of L2-normalized embeddings."""
+        if not texts:
+            return np.empty((0, self.active_dim), dtype=np.float64)
+        return np.vstack([self.embed(item) for item in texts])
+
+    def _encode_model2vec(self, text: str) -> np.ndarray:
+        raw = self._model.encode(text)
+        arr = np.asarray(raw, dtype=np.float64)
+        if arr.ndim == 2 and arr.shape[0] == 1:
+            arr = arr[0]
+        normed = l2_normalize(arr)
+        self._model_dim = int(normed.shape[0])
+        return normed
+
+    def _tier0_embed(self, text: str) -> np.ndarray:
+        lowered = text.lower()
+        if (
+            lowered.isascii()
+            and "  " not in lowered
+            and "\t" not in lowered
+            and "\n" not in lowered
+            and "\r" not in lowered
+            and "\v" not in lowered
+            and "\f" not in lowered
+        ):
+            clipped = lowered.strip()[:_MAX_TIER0_CHARS].strip()
+        else:
+            clipped = " ".join(lowered.split())[:_MAX_TIER0_CHARS].strip()
+        raw_bytes = clipped.encode("utf-8")
+        tokens = _TOKEN_BYTES_RE.findall(raw_bytes)
+        dim = self.tier0_dim
+        acc = [0.0] * dim
+        crc32 = zlib.crc32
+
+        unigrams: dict[bytes, int] = {}
+        prev_h = 0
+        has_prev = False
+        for tok in tokens:
+            unigrams[tok] = unigrams.get(tok, 0) + 1
+            h_t = crc32(tok, 0x11111111)
+            if has_prev:
+                hb = ((prev_h * 0x9E3779B1) ^ (h_t + 0x22222222)) & 0xFFFFFFFF
+                hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+                hb ^= hb >> 13
+                hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+                acc[hb % dim] += 1.2 if (hs >> 31) == 0 else -1.2
+            prev_h = h_t
+            has_prev = True
+
+        for tok, count in unigrams.items():
+            hb = crc32(tok, 0x11111111)
+            hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+            hb ^= hb >> 13
+            hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+            weight = 1.5 if count == 1 else 1.5 * (1.0 + math.log(count))
+            acc[hb % dim] += weight if (hs >> 31) == 0 else -weight
+
+        n_bytes = len(raw_bytes)
+        if n_bytes >= 4:
+            stride = 2 if n_bytes <= 48 else (4 if n_bytes <= 384 else max(4, n_bytes // 96))
+            for idx in range(0, n_bytes - 3, stride):
+                hb = crc32(raw_bytes[idx : idx + 4], 0x33333333)
+                hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+                hb ^= hb >> 13
+                hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+                acc[hb % dim] += 0.6 if (hs >> 31) == 0 else -0.6
+        elif raw_bytes:
+            hb = _fmix32_bucket(crc32(raw_bytes, 0x33333333))
+            hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+            acc[hb % dim] += 0.6 if (hs >> 31) == 0 else -0.6
+
+        arr = np.asarray(acc, dtype=np.float64)
+        norm = math.sqrt(float(np.dot(arr, arr)))
+        if not math.isfinite(norm) or norm <= 1e-12:
+            # Deterministic fallback unit vector only when non-empty input suffers cancellation.
+            if not raw_bytes:
+                raise ValueError("embedding vector has zero or non-finite L2 norm")
+            fb_b = _fmix32_bucket(crc32(raw_bytes, 0x7F4A7C15)) % dim
+            fb_s = 1.0 if (_fmix32_sign(crc32(raw_bytes, 0x517CC1B7)) & 1) == 0 else -1.0
+            fallback = np.zeros(dim, dtype=np.float64)
+            fallback[fb_b] = fb_s
+            return fallback
+        arr /= norm
+        return arr

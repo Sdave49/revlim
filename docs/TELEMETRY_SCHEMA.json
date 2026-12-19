@@ -26,6 +26,7 @@
   "$defs": {
     "step_metrics": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "step_index",
         "char_count",
