@@ -11,18 +11,18 @@ interface ControlRoomHeaderProps {
   activeRequestsCount?: number;
 }
 
-function capabilityBadgeClass(mode: CapabilityMode | "UNKNOWN"): string {
+function capabilityPillClass(mode: CapabilityMode | "UNKNOWN"): string {
   switch (mode) {
     case "FULL_ACTIVE":
-      return "badge badge-emerald";
+      return "mode-pill mode-live";
     case "GATED_ACTIVE":
-      return "badge badge-amber";
+      return "mode-pill mode-amber";
     case "WATCHDOG_LOOP_BREAKER":
-      return "badge badge-purple";
+      return "mode-pill mode-purple";
     case "WATCHDOG_ONLY":
-      return "badge badge-neutral";
+      return "mode-pill mode-neutral";
     default:
-      return "badge badge-neutral";
+      return "mode-pill mode-neutral";
   }
 }
 
@@ -56,35 +56,62 @@ export function ControlRoomHeader({
   const connMeta = connectionPillMeta(connectionState);
 
   return (
-    <header className="glass-panel header-panel">
+    <header className="header-bar">
       <div className="header-brand">
         <div className="brand-mark" aria-hidden="true">
-          <span className="brand-dot" />
+          <svg
+            className="brand-glyph"
+            viewBox="0 0 20 20"
+            width="18"
+            height="18"
+            fill="none"
+            focusable="false"
+          >
+            <path
+              d="M3.4 10h7.3"
+              stroke="#F59E0B"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M7.9 6.3 11.6 10l-3.7 3.7"
+              stroke="#F59E0B"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M15.9 4.6v10.8"
+              stroke="#A855F7"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
         </div>
-        <div>
-          <p className="eyebrow">
-            RevLim Control Room · Telemetry Schema v{SCHEMA_VERSION}
+        <div className="brand-text">
+          <div className="brand-line">
+            <h1 className="brand-title">RevLim</h1>
+            <span className="brand-sep" aria-hidden="true" />
+            <span className="brand-subtitle">
+              Reasoning Dynamics &amp; Early-Exit Monitor
+            </span>
+          </div>
+          <p className="brand-meta mono-tabular">
+            Embedder: {embedderBackend} · Telemetry Schema v{SCHEMA_VERSION} · Mode: {modeLabel}
           </p>
-          <h1>Reasoning Dynamics &amp; Early-Exit Monitor</h1>
         </div>
       </div>
 
       <div className="header-status-cluster">
-        <span className="badge badge-neutral mono-tabular">
-          Mode: {modeLabel}
-        </span>
-        <span className={capabilityBadgeClass(capabilityMode)}>{capabilityMode}</span>
-        <span className="badge badge-neutral mono-tabular">
-          Embedder: {embedderBackend}
-        </span>
+        <span className={capabilityPillClass(capabilityMode)}>{capabilityMode}</span>
         {typeof activeRequestsCount === "number" && (
-          <span className="badge badge-neutral mono-tabular">
+          <span className="mode-pill mode-neutral">
             Active: {activeRequestsCount}
           </span>
         )}
         {malformedFramesDropped > 0 && (
           <span
-            className="badge badge-danger mono-tabular"
+            className="badge badge-danger"
             title="Untrusted or schema-invalid telemetry frames dropped safely"
           >
             Dropped Invalid: {malformedFramesDropped}

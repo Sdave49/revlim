@@ -29,13 +29,54 @@ const PCA_H = safeViewBoxDim(300, 300);
 const PCA_PAD = 34;
 
 const DYN_W = safeViewBoxDim(640, 640);
-const DYN_H = safeViewBoxDim(300, 300);
-const DYN_LEFT = 42;
-const DYN_RIGHT = 18;
-const DYN_TOP = 18;
-const DYN_METRIC_BOTTOM = 200;
-const DYN_LAT_TOP = 224;
-const DYN_LAT_BOTTOM = 274;
+const DYN_H = safeViewBoxDim(390, 390);
+const DYN_LEFT = 44;
+const DYN_RIGHT = 98;
+const DYN_PLOT_RIGHT = DYN_W - DYN_RIGHT;
+const DYN_TOP = 20;
+const DYN_METRIC_BOTTOM = 214;
+const DYN_LAT_TOP = 262;
+const DYN_LAT_BOTTOM = 352;
+
+const PCA_LABEL_DIRECTIONS: ReadonlyArray<{ dx: number; dy: number }> = [
+  { dx: 0.72, dy: -0.69 },
+  { dx: 0.72, dy: 0.69 },
+  { dx: -0.72, dy: -0.69 },
+  { dx: -0.72, dy: 0.69 },
+  { dx: 0, dy: -1 },
+  { dx: 0, dy: 1 },
+  { dx: 1, dy: 0 },
+  { dx: -1, dy: 0 },
+];
+
+interface PcaLabelBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+interface PcaLabelPlacement {
+  stepIndex: number;
+  lx: number;
+  ly: number;
+  anchor: "start" | "middle" | "end";
+  leader: { x1: number; y1: number; x2: number; y2: number } | null;
+}
+
+function finiteOr(value: number, fallback: number): number {
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function safeUnit(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return clampNumber(value, 0, 1);
+}
+
+function safeEvalMs(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return clampNumber(value, 0, 25);
+}
 
 export function TrajectoryCanvas({
   steps,
@@ -78,54 +119,191 @@ export function TrajectoryCanvas({
     const rawMaxY = Math.max(...ys);
     const padX = Math.max(0.18, (rawMaxX - rawMinX) * 0.16);
     const padY = Math.max(0.18, (rawMaxY - rawMinY) * 0.16);
-    pcaMinX = rawMinX - padX;
-    pcaMaxX = rawMaxX + padX;
-    pcaMinY = rawMinY - padY;
-    pcaMaxY = rawMaxY + padY;
+    pcaMinX = finiteOr(rawMinX - padX, -1);
+    pcaMaxX = finiteOr(rawMaxX + padX, 1);
+    pcaMinY = finiteOr(rawMinY - padY, -1);
+    pcaMaxY = finiteOr(rawMaxY + padY, 1);
+  }
+  if (pcaMaxX <= pcaMinX) {
+    pcaMinX = -1;
+    pcaMaxX = 1;
+  }
+  if (pcaMaxY <= pcaMinY) {
+    pcaMinY = -1;
+    pcaMaxY = 1;
   }
 
-  const pcaSvgCoords = pcaPoints.map((p) => {
-    const sx = linearScale(p.x, pcaMinX, pcaMaxX, PCA_PAD, PCA_W - PCA_PAD);
-    const sy = linearScale(p.y, pcaMinY, pcaMaxY, PCA_H - PCA_PAD, PCA_PAD);
-    return { ...p, sx, sy };
-  });
+  const projectPcaX = (val: number): number => {
+    const mapped = linearScale(
+      finiteOr(val, 0),
+      pcaMinX,
+      pcaMaxX,
+      PCA_PAD,
+      PCA_W - PCA_PAD,
+    );
+    return finiteOr(mapped, PCA_W / 2);
+  };
+  const projectPcaY = (val: number): number => {
+    const mapped = linearScale(
+      finiteOr(val, 0),
+      pcaMinY,
+      pcaMaxY,
+      PCA_H - PCA_PAD,
+      PCA_PAD,
+    );
+    return finiteOr(mapped, PCA_H / 2);
+  };
+
+  const pcaSvgCoords = pcaPoints.map((p) => ({
+    ...p,
+    sx: projectPcaX(p.x),
+    sy: projectPcaY(p.y),
+  }));
   const pcaPathD = buildSafeSvgPath(pcaSvgCoords.map((p) => [p.sx, p.sy] as const));
 
-  const zeroX = linearScale(0, pcaMinX, pcaMaxX, PCA_PAD, PCA_W - PCA_PAD);
-  const zeroY = linearScale(0, pcaMinY, pcaMaxY, PCA_H - PCA_PAD, PCA_PAD);
+  const zeroX = projectPcaX(0);
+  const zeroY = projectPcaY(0);
+
+  const pcaCenterX = PCA_W / 2;
+  const pcaCenterY = PCA_H / 2;
+  const pcaPlotW = PCA_W - PCA_PAD * 2;
+  const pcaPlotH = PCA_H - PCA_PAD * 2;
+  const pcaRefRadius = Math.max(24, Math.min(pcaPlotW, pcaPlotH) * 0.42);
+  const bracket = 10;
+
+  // Deterministic radial label separation so closely stacked steps (e.g. S2/S4)
+  // keep every step label legible with a subtle leader tick.
+  const pcaLabelPlacements = new Map<number, PcaLabelPlacement>();
+  const placedLabelBoxes: PcaLabelBox[] = [];
+  const pcaPointBoxes: PcaLabelBox[] = pcaSvgCoords.map((p) => ({
+    x0: p.sx - 8,
+    y0: p.sy - 8,
+    x1: p.sx + 8,
+    y1: p.sy + 8,
+  }));
+
+  pcaSvgCoords.forEach((pt, idx) => {
+    const labelText = `S${pt.step.step_index}`;
+    const sx = finiteOr(pt.sx, pcaCenterX);
+    const sy = finiteOr(pt.sy, pcaCenterY);
+    const hasCloseNeighbor = pcaSvgCoords.some((other, j) => {
+      if (j === idx) return false;
+      const dx = finiteOr(other.sx, sx) - sx;
+      const dy = finiteOr(other.sy, sy) - sy;
+      const dist = Math.hypot(dx, dy);
+      return Number.isFinite(dist) && dist < 20;
+    });
+    const radius = hasCloseNeighbor ? 17 : 13;
+    const labelWidth = labelText.length * 6.4 + 4;
+
+    let bestDir = PCA_LABEL_DIRECTIONS[0];
+    let bestScore = Number.POSITIVE_INFINITY;
+    let bestLx = sx + radius;
+    let bestLy = sy - radius + 3;
+    let bestAnchor: "start" | "middle" | "end" = "start";
+    let bestBox: PcaLabelBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+
+    for (const dir of PCA_LABEL_DIRECTIONS) {
+      const rawLx = sx + dir.dx * radius;
+      const rawLy = sy + dir.dy * radius + 3;
+      if (!Number.isFinite(rawLx) || !Number.isFinite(rawLy)) continue;
+      const anchor: "start" | "middle" | "end" =
+        dir.dx > 0.25 ? "start" : dir.dx < -0.25 ? "end" : "middle";
+      const x0 =
+        anchor === "start"
+          ? rawLx - 1
+          : anchor === "end"
+            ? rawLx - labelWidth + 1
+            : rawLx - labelWidth / 2;
+      const x1 = x0 + labelWidth;
+      const y0 = rawLy - 10;
+      const y1 = rawLy + 3;
+
+      let score = 0;
+      if (x0 < 4) score += (4 - x0) * 8;
+      if (x1 > PCA_W - 4) score += (x1 - (PCA_W - 4)) * 8;
+      if (y0 < 4) score += (4 - y0) * 8;
+      if (y1 > PCA_H - 4) score += (y1 - (PCA_H - 4)) * 8;
+
+      for (const placed of placedLabelBoxes) {
+        const ox = Math.max(0, Math.min(x1, placed.x1) - Math.max(x0, placed.x0));
+        const oy = Math.max(0, Math.min(y1, placed.y1) - Math.max(y0, placed.y0));
+        score += ox * oy * 12;
+      }
+      for (const pb of pcaPointBoxes) {
+        const ox = Math.max(0, Math.min(x1, pb.x1) - Math.max(x0, pb.x0));
+        const oy = Math.max(0, Math.min(y1, pb.y1) - Math.max(y0, pb.y0));
+        if (ox > 0 && oy > 0) score += 900;
+      }
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestDir = dir;
+        bestLx = rawLx;
+        bestLy = rawLy;
+        bestAnchor = anchor;
+        bestBox = { x0: x0 - 2, y0: y0 - 2, x1: x1 + 2, y1: y1 + 2 };
+      }
+    }
+
+    placedLabelBoxes.push(bestBox);
+
+    let leader: PcaLabelPlacement["leader"] = null;
+    if (hasCloseNeighbor) {
+      const x1 = sx + bestDir.dx * 7;
+      const y1 = sy + bestDir.dy * 7;
+      const x2 = bestLx - bestDir.dx * 2.5;
+      const y2 = bestLy - 3 - bestDir.dy * 2.5;
+      if (
+        Number.isFinite(x1) &&
+        Number.isFinite(y1) &&
+        Number.isFinite(x2) &&
+        Number.isFinite(y2)
+      ) {
+        leader = { x1, y1, x2, y2 };
+      }
+    }
+
+    pcaLabelPlacements.set(pt.step.step_index, {
+      stepIndex: pt.step.step_index,
+      lx: finiteOr(bestLx, sx + 8),
+      ly: finiteOr(bestLy, sy - 7),
+      anchor: bestAnchor,
+      leader,
+    });
+  });
 
   const stepIndices = steps.map((s) => s.step_index);
   const minStepIdx = stepIndices.length > 0 ? Math.min(...stepIndices) : 0;
   const maxStepIdx = stepIndices.length > 0 ? Math.max(...stepIndices) : 1;
+  const stepSpan = maxStepIdx - minStepIdx;
 
-  const projectStepX = (stepIndex: number): number =>
-    linearScale(stepIndex, minStepIdx, maxStepIdx, DYN_LEFT, DYN_W - DYN_RIGHT);
+  const projectStepX = (stepIndex: number): number => {
+    const idx = finiteOr(stepIndex, minStepIdx);
+    if (!Number.isFinite(stepSpan) || stepSpan <= 0) {
+      return (DYN_LEFT + DYN_PLOT_RIGHT) / 2;
+    }
+    const mapped = linearScale(idx, minStepIdx, maxStepIdx, DYN_LEFT, DYN_PLOT_RIGHT);
+    return finiteOr(mapped, DYN_LEFT);
+  };
 
-  const projectUnitY = (val: number): number =>
-    linearScale(
-      clampNumber(val, 0, 1),
-      0,
-      1,
-      DYN_METRIC_BOTTOM,
-      DYN_TOP,
-    );
+  const projectUnitY = (val: number): number => {
+    const mapped = linearScale(safeUnit(val), 0, 1, DYN_METRIC_BOTTOM, DYN_TOP);
+    return finiteOr(mapped, DYN_METRIC_BOTTOM);
+  };
 
-  const phiCoords = steps.map((s) => [
-    projectStepX(s.step_index),
-    projectUnitY(clampNumber(s.phi_max, 0, 1)),
-  ] as const);
-  const jaccardCoords = steps.map((s) => [
-    projectStepX(s.step_index),
-    projectUnitY(s.jaccard_max),
-  ] as const);
-  const qCoords = steps.map((s) => [
-    projectStepX(s.step_index),
-    projectUnitY(s.q_ratio),
-  ] as const);
-  const nerCoords = steps.map((s) => [
-    projectStepX(s.step_index),
-    projectUnitY(s.ner_ratio),
-  ] as const);
+  const phiCoords = steps.map(
+    (s) => [projectStepX(s.step_index), projectUnitY(s.phi_max)] as const,
+  );
+  const jaccardCoords = steps.map(
+    (s) => [projectStepX(s.step_index), projectUnitY(s.jaccard_max)] as const,
+  );
+  const qCoords = steps.map(
+    (s) => [projectStepX(s.step_index), projectUnitY(s.q_ratio)] as const,
+  );
+  const nerCoords = steps.map(
+    (s) => [projectStepX(s.step_index), projectUnitY(s.ner_ratio)] as const,
+  );
 
   const phiPathD = buildSafeSvgPath(phiCoords);
   const jaccardPathD = buildSafeSvgPath(jaccardCoords);
@@ -133,14 +311,26 @@ export function TrajectoryCanvas({
   const nerPathD = buildSafeSvgPath(nerCoords);
 
   const pivotThresholdY = projectUnitY(0.35);
-  const softBudgetY = linearScale(15, 0, 25, DYN_LAT_BOTTOM, DYN_LAT_TOP);
+  const softBudgetY = finiteOr(
+    linearScale(15, 0, 25, DYN_LAT_BOTTOM, DYN_LAT_TOP),
+    DYN_LAT_BOTTOM,
+  );
+  const thresholdPillW = 86;
+  const thresholdPillH = 18;
+  const thresholdPillX = DYN_W - 90;
+  const thresholdPillCenterX = thresholdPillX + thresholdPillW / 2;
+
+  const selectedStepSx =
+    effectiveSelected !== null
+      ? projectStepX(effectiveSelected)
+      : null;
 
   return (
     <section className="canvas-grid" aria-label="Reasoning Trajectory and Dynamics">
       <article className="glass-panel canvas-panel">
         <div className="panel-head">
           <div>
-            <p className="eyebrow">Unit-Sphere Semantic Geometry</p>
+            <p className="eyebrow">2D Semantic Geometry</p>
             <h2>2D PCA Trajectory</h2>
           </div>
           <span className="badge badge-neutral mono-tabular">
@@ -177,6 +367,73 @@ export function TrajectoryCanvas({
               role="img"
               aria-label="Unit-sphere 2D PCA reasoning trajectory"
             >
+              <g aria-hidden="true">
+                <line
+                  x1={PCA_PAD}
+                  y1={pcaCenterY}
+                  x2={PCA_W - PCA_PAD}
+                  y2={pcaCenterY}
+                  className="svg-ref-crosshair"
+                />
+                <line
+                  x1={pcaCenterX}
+                  y1={PCA_PAD}
+                  x2={pcaCenterX}
+                  y2={PCA_H - PCA_PAD}
+                  className="svg-ref-crosshair"
+                />
+                <circle
+                  cx={pcaCenterX}
+                  cy={pcaCenterY}
+                  r={pcaRefRadius}
+                  className="svg-ref-circle"
+                />
+                <circle
+                  cx={pcaCenterX}
+                  cy={pcaCenterY}
+                  r={pcaRefRadius * 0.5}
+                  className="svg-ref-circle svg-ref-circle-inner"
+                />
+                <path
+                  d={`M ${PCA_PAD} ${PCA_PAD + bracket} V ${PCA_PAD} H ${PCA_PAD + bracket} M ${
+                    PCA_W - PCA_PAD - bracket
+                  } ${PCA_PAD} H ${PCA_W - PCA_PAD} V ${PCA_PAD + bracket} M ${PCA_PAD} ${
+                    PCA_H - PCA_PAD - bracket
+                  } V ${PCA_H - PCA_PAD} H ${PCA_PAD + bracket} M ${
+                    PCA_W - PCA_PAD - bracket
+                  } ${PCA_H - PCA_PAD} H ${PCA_W - PCA_PAD} V ${PCA_H - PCA_PAD - bracket}`}
+                  className="svg-ref-bracket"
+                />
+                {[0.25, 0.5, 0.75].map((frac) => {
+                  const gridX = finiteOr(
+                    linearScale(frac, 0, 1, PCA_PAD, PCA_W - PCA_PAD),
+                    pcaCenterX,
+                  );
+                  const gridY = finiteOr(
+                    linearScale(frac, 0, 1, PCA_H - PCA_PAD, PCA_PAD),
+                    pcaCenterY,
+                  );
+                  return (
+                    <g key={frac}>
+                      <line
+                        x1={gridX}
+                        y1={PCA_PAD}
+                        x2={gridX}
+                        y2={PCA_H - PCA_PAD}
+                        className="svg-grid-line"
+                      />
+                      <line
+                        x1={PCA_PAD}
+                        y1={gridY}
+                        x2={PCA_W - PCA_PAD}
+                        y2={gridY}
+                        className="svg-grid-line"
+                      />
+                    </g>
+                  );
+                })}
+              </g>
+
               <line
                 x1={PCA_PAD}
                 y1={zeroY}
@@ -195,8 +452,9 @@ export function TrajectoryCanvas({
               {pcaPathD && (
                 <path
                   d={pcaPathD}
+                  className="svg-series-line svg-series-trajectory"
                   fill="none"
-                  stroke="rgba(168, 85, 247, 0.55)"
+                  stroke="rgba(168, 85, 247, 0.7)"
                   strokeWidth={2}
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -210,6 +468,12 @@ export function TrajectoryCanvas({
                 const isExit =
                   pt.step.decision === "CONVERGED_EXIT" ||
                   pt.step.decision === "LOOP_BREAKER_EXIT";
+                const placement = pcaLabelPlacements.get(pt.step.step_index);
+                const sx = finiteOr(pt.sx, pcaCenterX);
+                const sy = finiteOr(pt.sy, pcaCenterY);
+                const labelX = placement ? placement.lx : sx + 8;
+                const labelY = placement ? placement.ly : sy - 7;
+                const labelAnchor = placement ? placement.anchor : "start";
 
                 return (
                   <g
@@ -219,8 +483,8 @@ export function TrajectoryCanvas({
                   >
                     {(isSelected || isPivot || isExit) && (
                       <circle
-                        cx={pt.sx}
-                        cy={pt.sy}
+                        cx={sx}
+                        cy={sy}
                         r={isSelected ? 12 : 10}
                         fill="none"
                         stroke={color}
@@ -229,16 +493,26 @@ export function TrajectoryCanvas({
                       />
                     )}
                     <circle
-                      cx={pt.sx}
-                      cy={pt.sy}
+                      cx={sx}
+                      cy={sy}
                       r={idx === 0 ? 6 : 5.5}
                       fill={color}
-                      stroke="#07080B"
+                      stroke="#07090E"
                       strokeWidth={1.5}
                     />
+                    {placement?.leader && (
+                      <line
+                        x1={placement.leader.x1}
+                        y1={placement.leader.y1}
+                        x2={placement.leader.x2}
+                        y2={placement.leader.y2}
+                        className="svg-leader-line"
+                      />
+                    )}
                     <text
-                      x={pt.sx + 8}
-                      y={pt.sy - 7}
+                      x={labelX}
+                      y={labelY}
+                      textAnchor={labelAnchor}
                       className="svg-node-label"
                     >
                       S{pt.step.step_index}
@@ -247,7 +521,7 @@ export function TrajectoryCanvas({
                 );
               })}
             </svg>
-            <div className="legend-row mono-tabular">
+            <div className="legend-row">
               <span>
                 <i className="dot" style={{ background: "#38BDF8" }} /> Continue
               </span>
@@ -271,7 +545,7 @@ export function TrajectoryCanvas({
       <article className="glass-panel canvas-panel">
         <div className="panel-head">
           <div>
-            <p className="eyebrow">Phase-Space &amp; CPU Budget Strip</p>
+            <p className="eyebrow">Phase-Space &amp; CPU Latency</p>
             <h2>Reasoning Dynamics Timeline</h2>
           </div>
           <span className="badge badge-neutral mono-tabular">
@@ -297,6 +571,20 @@ export function TrajectoryCanvas({
               role="img"
               aria-label="Reasoning dynamics phase-space and CPU evaluation timeline"
             >
+              {[0.25, 0.5, 0.75, 1].map((tick) => {
+                const y = projectUnitY(tick);
+                return (
+                  <line
+                    key={`grid-${tick}`}
+                    x1={DYN_LEFT}
+                    y1={y}
+                    x2={DYN_PLOT_RIGHT}
+                    y2={y}
+                    className="svg-grid-line"
+                  />
+                );
+              })}
+
               {[0, 0.5, 1].map((tick) => {
                 const y = projectUnitY(tick);
                 return (
@@ -304,29 +592,60 @@ export function TrajectoryCanvas({
                     <line
                       x1={DYN_LEFT}
                       y1={y}
-                      x2={DYN_W - DYN_RIGHT}
+                      x2={DYN_PLOT_RIGHT}
                       y2={y}
-                      className="svg-grid-axis"
+                      className={tick === 0 ? "svg-grid-axis" : "svg-grid-line"}
                     />
-                    <text x={6} y={y + 3} className="svg-axis-label">
+                    <text
+                      x={DYN_LEFT - 8}
+                      y={y + 3}
+                      textAnchor="end"
+                      className="svg-axis-label"
+                    >
                       {tick.toFixed(1)}
                     </text>
                   </g>
                 );
               })}
 
+              {selectedStepSx !== null && (
+                <rect
+                  x={selectedStepSx - 13}
+                  y={DYN_TOP - 2}
+                  width={26}
+                  height={DYN_METRIC_BOTTOM - DYN_TOP + 4}
+                  rx={4}
+                  className="svg-step-band"
+                />
+              )}
+
               <line
                 x1={DYN_LEFT}
                 y1={pivotThresholdY}
-                x2={DYN_W - DYN_RIGHT}
+                x2={DYN_PLOT_RIGHT}
                 y2={pivotThresholdY}
-                stroke="rgba(168, 85, 247, 0.45)"
+                stroke="rgba(168, 85, 247, 0.42)"
                 strokeDasharray="4 4"
                 strokeWidth={1.2}
               />
-              <text x={DYN_W - 118} y={pivotThresholdY - 5} className="svg-threshold-label">
-                NER pivot 0.35
-              </text>
+              <g className="svg-threshold-badge">
+                <rect
+                  x={thresholdPillX}
+                  y={pivotThresholdY - thresholdPillH / 2}
+                  width={thresholdPillW}
+                  height={thresholdPillH}
+                  rx={9}
+                  className="svg-threshold-pill"
+                />
+                <text
+                  x={thresholdPillCenterX}
+                  y={pivotThresholdY + 3.2}
+                  textAnchor="middle"
+                  className="svg-threshold-label"
+                >
+                  NER pivot 0.35
+                </text>
+              </g>
 
               {steps.map((s) => {
                 const sx = projectStepX(s.step_index);
@@ -342,7 +661,7 @@ export function TrajectoryCanvas({
                     x2={sx}
                     y2={DYN_METRIC_BOTTOM}
                     stroke={color}
-                    strokeOpacity={0.45}
+                    strokeOpacity={0.42}
                     strokeDasharray={s.decision === "PIVOT_PROTECTED" ? "3 3" : undefined}
                     strokeWidth={1.5}
                   />
@@ -350,58 +669,136 @@ export function TrajectoryCanvas({
               })}
 
               {phiPathD && (
-                <path d={phiPathD} fill="none" stroke="#F59E0B" strokeWidth={2} />
+                <path
+                  d={phiPathD}
+                  className="svg-series-line"
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth={2}
+                />
               )}
               {jaccardPathD && (
-                <path d={jaccardPathD} fill="none" stroke="#38BDF8" strokeWidth={1.6} />
+                <path
+                  d={jaccardPathD}
+                  className="svg-series-line"
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeWidth={1.6}
+                />
               )}
               {qPathD && (
-                <path d={qPathD} fill="none" stroke="#10B981" strokeWidth={1.8} />
+                <path
+                  d={qPathD}
+                  className="svg-series-line"
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth={1.8}
+                />
               )}
               {nerPathD && (
-                <path d={nerPathD} fill="none" stroke="#A855F7" strokeWidth={1.8} />
+                <path
+                  d={nerPathD}
+                  className="svg-series-line"
+                  fill="none"
+                  stroke="#A855F7"
+                  strokeWidth={1.8}
+                />
               )}
 
-              {/* Bottom CPU eval_ms strip */}
+              {/* Dedicated CPU latency sub-band (90px tall, clearly separated from metric curves) */}
+              <g aria-hidden="true">
+                <line
+                  x1={DYN_LEFT}
+                  y1={DYN_LAT_TOP - 26}
+                  x2={DYN_PLOT_RIGHT}
+                  y2={DYN_LAT_TOP - 26}
+                  className="svg-subband-divider"
+                />
+                <text
+                  x={DYN_LEFT + 2}
+                  y={DYN_LAT_TOP - 12}
+                  className="svg-subband-label"
+                >
+                  Detector CPU latency · eval_ms
+                </text>
+                <rect
+                  x={DYN_LEFT}
+                  y={DYN_LAT_TOP - 6}
+                  width={DYN_PLOT_RIGHT - DYN_LEFT}
+                  height={DYN_LAT_BOTTOM - DYN_LAT_TOP + 12}
+                  rx={6}
+                  className="svg-subband-bg"
+                />
+              </g>
+
               <line
                 x1={DYN_LEFT}
-                y1={DYN_LAT_BOTTOM}
-                x2={DYN_W - DYN_RIGHT}
-                y2={DYN_LAT_BOTTOM}
-                className="svg-grid-axis"
+                y1={DYN_LAT_TOP}
+                x2={DYN_PLOT_RIGHT}
+                y2={DYN_LAT_TOP}
+                className="svg-budget-line"
               />
               <line
                 x1={DYN_LEFT}
                 y1={softBudgetY}
-                x2={DYN_W - DYN_RIGHT}
+                x2={DYN_PLOT_RIGHT}
                 y2={softBudgetY}
-                stroke="rgba(239, 68, 68, 0.45)"
+                stroke="rgba(239, 68, 68, 0.5)"
                 strokeDasharray="3 3"
                 strokeWidth={1}
               />
-              <text x={6} y={DYN_LAT_TOP + 6} className="svg-axis-label">
+              <line
+                x1={DYN_LEFT}
+                y1={DYN_LAT_BOTTOM}
+                x2={DYN_PLOT_RIGHT}
+                y2={DYN_LAT_BOTTOM}
+                className="svg-grid-axis"
+              />
+              <text
+                x={DYN_LEFT - 8}
+                y={DYN_LAT_TOP + 3}
+                textAnchor="end"
+                className="svg-axis-label"
+              >
                 25ms
               </text>
-              <text x={6} y={softBudgetY + 3} className="svg-axis-label">
+              <text
+                x={DYN_LEFT - 8}
+                y={softBudgetY + 3}
+                textAnchor="end"
+                className="svg-axis-label"
+              >
                 15ms
               </text>
-              <text x={6} y={DYN_LAT_BOTTOM} className="svg-axis-label">
+              <text
+                x={DYN_LEFT - 8}
+                y={DYN_LAT_BOTTOM + 3}
+                textAnchor="end"
+                className="svg-axis-label"
+              >
                 0ms
               </text>
 
               {steps.map((s) => {
                 const sx = projectStepX(s.step_index);
-                const barTop = linearScale(
-                  clampNumber(s.eval_ms, 0, 25),
-                  0,
-                  25,
+                const barTop = finiteOr(
+                  linearScale(
+                    safeEvalMs(s.eval_ms),
+                    0,
+                    25,
+                    DYN_LAT_BOTTOM,
+                    DYN_LAT_TOP,
+                  ),
                   DYN_LAT_BOTTOM,
-                  DYN_LAT_TOP,
                 );
-                const barH = Math.max(2, DYN_LAT_BOTTOM - barTop);
+                const barH = Math.max(2, finiteOr(DYN_LAT_BOTTOM - barTop, 2));
                 const isSelected = s.step_index === effectiveSelected;
                 const dotColor = DECISION_COLOR[s.decision];
-                const phiY = projectUnitY(clampNumber(s.phi_max, 0, 1));
+                const phiY = projectUnitY(s.phi_max);
+                const evalMs = finiteOr(s.eval_ms, 0);
+                const phiVal = finiteOr(s.phi_max, 0);
+                const qVal = finiteOr(s.q_ratio, 0);
+                const nerVal = finiteOr(s.ner_ratio, 0);
 
                 return (
                   <g
@@ -410,13 +807,13 @@ export function TrajectoryCanvas({
                     onClick={() => onSelectStep(s.step_index)}
                   >
                     <rect
-                      x={sx - 5}
+                      x={sx - 6}
                       y={barTop}
-                      width={10}
+                      width={12}
                       height={barH}
-                      rx={2}
+                      rx={2.5}
                       fill={
-                        s.eval_ms > 15
+                        evalMs > 15
                           ? "#EF4444"
                           : isSelected
                             ? "#F59E0B"
@@ -428,20 +825,20 @@ export function TrajectoryCanvas({
                       cy={phiY}
                       r={isSelected ? 5 : 3.5}
                       fill={dotColor}
-                      stroke="#07080B"
+                      stroke="#07090E"
                       strokeWidth={1.2}
                     />
                     <title>
-                      {`Step ${s.step_index} · ${s.decision} · phi=${s.phi_max.toFixed(3)} · q=${s.q_ratio.toFixed(3)} · ner=${s.ner_ratio.toFixed(3)} · ${formatMs(s.eval_ms)}`}
+                      {`Step ${s.step_index} · ${s.decision} · phi=${phiVal.toFixed(3)} · q=${qVal.toFixed(3)} · ner=${nerVal.toFixed(3)} · ${formatMs(evalMs)}`}
                     </title>
                   </g>
                 );
               })}
             </svg>
 
-            <div className="legend-row mono-tabular">
+            <div className="legend-row">
               <span>
-                <i className="dot" style={{ background: "#F59E0B" }} /> phi_max+
+                <i className="dot" style={{ background: "#F59E0B" }} /> phi_max
               </span>
               <span>
                 <i className="dot" style={{ background: "#10B981" }} /> q_ratio (progress)
@@ -463,6 +860,7 @@ export function TrajectoryCanvas({
                   <button
                     key={s.step_index}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`step-chip mono-tabular ${
                       isSelected ? "step-chip-active" : ""
                     }`}

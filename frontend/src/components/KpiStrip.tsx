@@ -6,22 +6,6 @@ interface KpiStripProps {
   baselineTokens?: number | null;
 }
 
-function decisionPillTone(decision: string | null | undefined, outcome: string): string {
-  if (outcome === "fail_open" || decision === "FAIL_OPEN") {
-    return "kpi-value tone-danger";
-  }
-  if (decision === "PIVOT_PROTECTED") {
-    return "kpi-value tone-purple";
-  }
-  if (decision === "CONVERGED_EXIT" || decision === "LOOP_BREAKER_EXIT") {
-    return "kpi-value tone-amber";
-  }
-  if (outcome === "completed") {
-    return "kpi-value tone-emerald";
-  }
-  return "kpi-value";
-}
-
 export function KpiStrip({ request, baselineTokens }: KpiStripProps) {
   const latestStep =
     request && request.steps.length > 0
@@ -46,86 +30,97 @@ export function KpiStrip({ request, baselineTokens }: KpiStripProps) {
       ? (savedTokens / baselineTokens) * 100
       : 0;
 
-  const outcomeLabel = request
-    ? request.exitDecision
-      ? `${request.outcome} (${request.exitDecision})`
-      : request.outcome
-    : "no_trace";
+  const pivotProtected = request
+    ? request.pivotProtectedCount > 0 ||
+      request.steps.some((s) => s.decision === "PIVOT_PROTECTED")
+    : false;
+  const exitTag = request?.exitDecision ?? null;
+
+  let outcomeHuman = "In Progress";
+  let outcomeTone = "";
+  if (!request) {
+    outcomeHuman = "No Trace";
+  } else if (request.outcome === "fail_open" || latestStep?.decision === "FAIL_OPEN") {
+    outcomeHuman = "Fail-Open";
+    outcomeTone = "tone-danger";
+  } else if (exitTag === "CONVERGED_EXIT") {
+    outcomeHuman = "Early Exit";
+    outcomeTone = "tone-amber";
+  } else if (exitTag === "LOOP_BREAKER_EXIT") {
+    outcomeHuman = "Loop Breaker";
+    outcomeTone = "tone-amber";
+  } else if (pivotProtected) {
+    outcomeHuman = "Protected";
+    outcomeTone = "tone-purple";
+  } else if (request.completed) {
+    outcomeHuman = "Completed";
+    outcomeTone = "tone-emerald";
+  }
 
   return (
-    <section className="kpi-grid" aria-label="Active request key metrics">
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Evaluated Steps</span>
+    <section className="kpi-ribbon glass-panel" aria-label="Active request key metrics">
+      <article className="kpi-card">
+        <span className="kpi-label">Reasoning Tokens</span>
+        <strong className="kpi-value mono-tabular">{currentTokens}</strong>
+        {hasTokenDelta && savedTokens > 0 ? (
+          <span className="kpi-delta kpi-delta-positive mono-tabular">
+            -{savedPct.toFixed(1)}% · -{savedTokens} tok vs baseline
+          </span>
+        ) : (
+          <span className="kpi-sub mono-tabular">
+            {hasTokenDelta
+              ? "0 tok delta vs baseline"
+              : request?.streamUpgraded
+                ? "Non-stream upgraded to SSE"
+                : "Streaming estimate"}
+          </span>
+        )}
+      </article>
+
+      <article className="kpi-card">
+        <span className="kpi-label">Outcome</span>
+        <strong className={`kpi-value kpi-outcome-value ${outcomeTone}`}>
+          {outcomeHuman}
+        </strong>
+        <span className="outcome-tags">
+          {exitTag && (
+            <span className="badge badge-amber mono-tabular outcome-tag">{exitTag}</span>
+          )}
+          {pivotProtected && (
+            <span className="badge badge-purple mono-tabular outcome-tag">
+              PIVOT_PROTECTED
+            </span>
+          )}
+          {!exitTag && !pivotProtected && (
+            <span className="kpi-sub mono-tabular">
+              {request?.intervened
+                ? "Active Call-2 cut applied"
+                : request?.capabilityMode === "WATCHDOG_ONLY"
+                  ? "Non-intervening watchdog"
+                  : "No early cut applied"}
+            </span>
+          )}
+        </span>
+      </article>
+
+      <article className="kpi-card">
+        <span className="kpi-label">Reasoning Steps &amp; Signals</span>
         <strong className="kpi-value mono-tabular">
-          {request ? request.steps.length : 0}
+          {request ? request.steps.length : 0} steps
         </strong>
         <span className="kpi-sub mono-tabular">
-          {latestStep ? `Latest index #${latestStep.step_index}` : "Awaiting segments"}
+          {latestStep ? latestStep.consecutive_strikes : 0} strikes ·{" "}
+          {request ? request.pivotProtectedCount : 0} pivots protected
         </span>
       </article>
 
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Est. Reasoning Tokens</span>
-        <strong className="kpi-value mono-tabular">{currentTokens}</strong>
-        <span className="kpi-sub mono-tabular">
-          {hasTokenDelta
-            ? savedTokens > 0
-              ? `-${savedTokens} tok (${savedPct.toFixed(1)}% vs observe)`
-              : `0 tok delta vs observe`
-            : request?.streamUpgraded
-              ? "Non-stream upgraded to SSE"
-              : "Streaming estimate"}
-        </span>
-      </article>
-
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Detector CPU Latency</span>
+      <article className="kpi-card">
+        <span className="kpi-label">Detector Overhead</span>
         <strong className="kpi-value mono-tabular">
           {latestStep ? formatMs(latestStep.eval_ms) : "0.00 ms"}
         </strong>
         <span className="kpi-sub mono-tabular">
-          P50 {formatMs(p50EvalMs)} · budget 15/25 ms
-        </span>
-      </article>
-
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Strikes &amp; Pivots</span>
-        <strong className="kpi-value mono-tabular">
-          {latestStep ? latestStep.consecutive_strikes : 0} strikes
-        </strong>
-        <span className="kpi-sub mono-tabular">
-          {request ? `${request.pivotProtectedCount} pivots protected` : "0 pivots"}
-        </span>
-      </article>
-
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Capability Mode</span>
-        <strong className="kpi-value mono-tabular kpi-compact">
-          {request ? request.capabilityMode : "UNKNOWN"}
-        </strong>
-        <span className="kpi-sub mono-tabular">
-          {request
-            ? `${request.provider} · ${request.toolsPresent ? "tools=true" : "tools=false"}`
-            : "No request selected"}
-        </span>
-      </article>
-
-      <article className="glass-panel kpi-card">
-        <span className="kpi-label">Outcome / Exit</span>
-        <strong
-          className={`${decisionPillTone(
-            request?.exitDecision ?? latestStep?.decision,
-            request?.outcome ?? "",
-          )} mono-tabular kpi-compact`}
-        >
-          {outcomeLabel}
-        </strong>
-        <span className="kpi-sub mono-tabular">
-          {request?.intervened
-            ? "Active Call-2 cut applied"
-            : request?.capabilityMode === "WATCHDOG_ONLY"
-              ? "Non-intervening watchdog"
-              : "No early cut applied"}
+          P50 {formatMs(p50EvalMs)} · &lt;15 ms CPU budget
         </span>
       </article>
     </section>

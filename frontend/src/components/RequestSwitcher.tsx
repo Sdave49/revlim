@@ -6,6 +6,7 @@ interface RequestSwitcherProps {
   selectedRequestId: string | null;
   onSelectRequest: (requestId: string) => void;
   title?: string;
+  requestLabels?: Record<string, string>;
 }
 
 function outcomeBadgeClass(req: RequestTraceState): string {
@@ -30,14 +31,16 @@ export function RequestSwitcher({
   selectedRequestId,
   onSelectRequest,
   title = "Tracked Requests",
+  requestLabels,
 }: RequestSwitcherProps) {
   const ordered = [...requestOrder].reverse();
+  const isScrollStrip = ordered.length > 3;
 
   return (
     <aside className="glass-panel request-switcher" aria-label={title}>
       <div className="panel-head">
         <div>
-          <p className="eyebrow">Ring Buffer (max 100)</p>
+          <p className="eyebrow">Trace Ring Buffer · Max 100</p>
           <h2>{title}</h2>
         </div>
         <span className="badge badge-neutral mono-tabular">{ordered.length}</span>
@@ -48,13 +51,28 @@ export function RequestSwitcher({
           No telemetry traces captured yet. Send a chat completion through the local proxy or replay a verified demo trace.
         </p>
       ) : (
-        <ul className="request-list" role="listbox" aria-label="Tracked request traces">
+        <ul
+          className={`request-list ${
+            isScrollStrip ? "request-list-scroll" : "request-list-grid"
+          }`}
+          role="listbox"
+          aria-label="Tracked request traces"
+        >
           {ordered.map((reqId) => {
             const req = requestsById[reqId];
             if (!req) {
               return null;
             }
             const isSelected = req.requestId === selectedRequestId;
+            const label = requestLabels?.[req.requestId];
+            const stateText =
+              req.pivotProtectedCount > 0
+                ? `${req.pivotProtectedCount} pivot${req.pivotProtectedCount === 1 ? "" : "s"}`
+                : req.intervened
+                  ? "cut"
+                  : req.completed
+                    ? "done"
+                    : "live";
             return (
               <li key={req.requestId}>
                 <button
@@ -65,28 +83,33 @@ export function RequestSwitcher({
                   onClick={() => onSelectRequest(req.requestId)}
                 >
                   <div className="request-item-top">
-                    <span className="mono-tabular request-id-text">{req.requestId}</span>
+                    <span
+                      className={
+                        label ? "request-title" : "mono-tabular request-id-text"
+                      }
+                    >
+                      {label ?? req.requestId}
+                    </span>
                     <span className={outcomeBadgeClass(req)}>
                       {req.exitDecision ?? req.outcome}
                     </span>
                   </div>
-                  <div className="request-item-meta mono-tabular">
-                    <span>{req.model}</span>
-                    <span>
+                  {label && (
+                    <span className="mono-tabular request-id-sub">
+                      {req.requestId}
+                    </span>
+                  )}
+                  <div className="request-item-meta">
+                    <span className="request-model">{req.model}</span>
+                    <span className="mono-tabular request-counts">
                       {req.steps.length} steps · {req.estReasoningTokens} tok
                     </span>
                   </div>
-                  <div className="request-item-meta mono-tabular">
-                    <span>{req.capabilityMode}</span>
-                    <span>
-                      {req.pivotProtectedCount > 0
-                        ? `${req.pivotProtectedCount} pivot`
-                        : req.intervened
-                          ? "cut"
-                          : req.completed
-                            ? "done"
-                            : "live"}
+                  <div className="request-item-meta">
+                    <span className="mono-tabular request-mode">
+                      {req.capabilityMode}
                     </span>
+                    <span className="request-state">{stateText}</span>
                   </div>
                 </button>
               </li>

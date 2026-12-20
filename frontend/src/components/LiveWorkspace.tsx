@@ -167,33 +167,29 @@ export function LiveWorkspace() {
 
       <KpiStrip request={activeRequest} />
 
-      <div className="workspace-split">
-        <RequestSwitcher
-          requestOrder={store.requestOrder}
-          requestsById={store.requestsById}
-          selectedRequestId={store.selectedRequestId}
-          onSelectRequest={handleSelectRequest}
+      <RequestSwitcher
+        requestOrder={store.requestOrder}
+        requestsById={store.requestsById}
+        selectedRequestId={store.selectedRequestId}
+        onSelectRequest={handleSelectRequest}
+      />
+
+      <VisualizationErrorBoundary
+        panelName="Reasoning Trajectory & Dynamics"
+        sanitizeMessage={scrubErrorText}
+      >
+        <TrajectoryCanvas
+          steps={activeRequest ? activeRequest.steps : []}
+          selectedStepIndex={selectedStepIndex}
+          onSelectStep={setSelectedStepIndex}
+          requestId={activeRequest ? activeRequest.requestId : null}
         />
+      </VisualizationErrorBoundary>
 
-        <div className="workspace-main">
-          <VisualizationErrorBoundary
-            panelName="Reasoning Trajectory & Dynamics"
-            sanitizeMessage={scrubErrorText}
-          >
-            <TrajectoryCanvas
-              steps={activeRequest ? activeRequest.steps : []}
-              selectedStepIndex={selectedStepIndex}
-              onSelectStep={setSelectedStepIndex}
-              requestId={activeRequest ? activeRequest.requestId : null}
-            />
-          </VisualizationErrorBoundary>
-
-          <TelemetryInspector
-            request={activeRequest}
-            selectedStepIndex={selectedStepIndex}
-          />
-        </div>
-      </div>
+      <TelemetryInspector
+        request={activeRequest}
+        selectedStepIndex={selectedStepIndex}
+      />
     </main>
   );
 }
