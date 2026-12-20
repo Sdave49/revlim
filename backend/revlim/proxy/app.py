@@ -1,0 +1,262 @@
+"""FastAPI ASGI application factory and lifespan lifecycle for RevLim."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from typing import Any
+
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from revlim.config import RevLimSettings, get_settings, scrub_secrets
+from revlim.detector import DetectorConfig, Embedder, RevLimDetector
+from revlim.proxy.capabilities import CapabilityMode, classify_capability, detect_provider
+from revlim.proxy.orchestrator import ProxyOrchestrator
+from revlim.proxy.security import (
+    LoopbackHostMiddleware,
+    MaxBodySizeMiddleware,
+    UpstreamSecurityError,
+    extract_session_token,
+    is_allowed_localhost_origin,
+    sanitize_error_detail,
+    validate_upstream_url,
+    verify_token,
+    verify_websocket_auth,
+)
+from revlim.proxy.telemetry import (
+    SCHEMA_VERSION,
+    TelemetryHub,
+    TraceStore,
+    build_session_status_envelope,
+)
+
+
+def create_app(
+    settings: RevLimSettings | None = None,
+    *,
+    upstream_transport: httpx.AsyncBaseTransport | None = None,
+    detector_factory: Callable[[DetectorConfig, Embedder], RevLimDetector] | None = None,
+) -> FastAPI:
+    """Create configured pure-ASGI FastAPI proxy application."""
+    cfg = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        embedder = Embedder(offline_tier0=cfg.offline_tier0)
+        embedder.preload(allow_network=not cfg.offline_tier0)
+
+        http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(
+                connect=cfg.upstream_connect_timeout_s,
+                read=cfg.upstream_read_timeout_s,
+                write=cfg.upstream_write_timeout_s,
+                pool=cfg.upstream_connect_timeout_s,
+            ),
+            follow_redirects=False,
+            transport=upstream_transport,
+        )
+        telemetry_hub = TelemetryHub(queue_maxsize=cfg.telemetry_queue_maxsize)
+        trace_store = TraceStore(cfg)
+        orchestrator = ProxyOrchestrator(
+            settings=cfg,
+            http_client=http_client,
+            embedder=embedder,
+            telemetry_hub=telemetry_hub,
+            trace_store=trace_store,
+            detector_factory=detector_factory,
+        )
+
+        app.state.settings = cfg
+        app.state.embedder = embedder
+        app.state.http_client = http_client
+        app.state.telemetry_hub = telemetry_hub
+        app.state.trace_store = trace_store
+        app.state.orchestrator = orchestrator
+
+        telemetry_hub.emit(
+            build_session_status_envelope(
+                settings=cfg,
+                embedder_backend=embedder.backend_mode,
+                capability_mode=(
+                    CapabilityMode.WATCHDOG_ONLY
+                    if cfg.mode == "observe"
+                    else CapabilityMode.FULL_ACTIVE
+                ),
+            )
+        )
+
+        try:
+            yield
+        finally:
+            await http_client.aclose()
+
+    app = FastAPI(
+        title="RevLim Local Proxy",
+        version="0.1.0",
+        lifespan=lifespan,
+        max_body_size=None,
+    )
+
+    # Registered innermost -> outermost so outside-in order is:
+    # 1. LoopbackHostMiddleware -> 2. CORSMiddleware -> 3. MaxBodySizeMiddleware.
+    app.add_middleware(MaxBodySizeMiddleware, max_bytes=cfg.max_request_body_bytes)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(cfg.cors_allowed_origins),
+        allow_origin_regex=cfg.cors_origin_regex,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "X-RevLim-Token",
+            "X-RevLim-Upstream",
+            "X-RevLim-Mode",
+            "X-RevLim-Provider",
+        ],
+    )
+    app.add_middleware(LoopbackHostMiddleware, allowed_hosts=cfg.allowed_hosts)
+
+    @app.get("/health")
+    async def health(request: Request) -> JSONResponse:
+        embedder: Embedder = request.app.state.embedder
+        orchestrator: ProxyOrchestrator = request.app.state.orchestrator
+        trace_store: TraceStore = request.app.state.trace_store
+        return JSONResponse(
+            content={
+                "status": "ok",
+                "mode": cfg.mode,
+                "embedder_backend": embedder.backend_mode,
+                "offline_tier0": cfg.offline_tier0,
+                "record_traces": cfg.record_traces,
+                "active_requests": orchestrator.active_requests,
+                "trace_count": len(trace_store),
+                "schema_version": SCHEMA_VERSION,
+            }
+        )
+
+    @app.get("/api/capabilities")
+    async def capabilities(
+        request: Request,
+        model: str = Query(..., min_length=1),
+        upstream: str | None = Query(default=None),
+    ) -> JSONResponse:
+        target = upstream or cfg.upstream_base_url
+        try:
+            validated = validate_upstream_url(target, cfg)
+        except UpstreamSecurityError as exc:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": sanitize_error_detail(str(exc), cfg)},
+            )
+        provider = detect_provider(validated, request.headers)
+        decision = classify_capability(provider=provider, model=model, mode=cfg.mode)
+        return JSONResponse(
+            content={
+                "provider": str(decision.provider),
+                "model": scrub_secrets(decision.model, extra_secrets=(cfg.session_token,)),
+                "capability_mode": str(decision.capability_mode),
+                "can_intervene_converged": decision.can_intervene_converged,
+                "can_intervene_loop_breaker": decision.can_intervene_loop_breaker,
+                "reason": decision.reason,
+            }
+        )
+
+    @app.get("/api/traces")
+    async def get_traces(request: Request) -> JSONResponse:
+        if "origin" in request.headers:
+            origin = request.headers.get("origin")
+            if not is_allowed_localhost_origin(origin):
+                return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+        token = extract_session_token(query_params=request.query_params, headers=request.headers)
+        if not verify_token(token, cfg.session_token):
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+        trace_store: TraceStore = request.app.state.trace_store
+        return JSONResponse(
+            content={
+                "count": len(trace_store),
+                "total_bytes": trace_store.total_bytes,
+                "traces": trace_store.list_traces(),
+            }
+        )
+
+    @app.post("/v1/chat/completions")
+    async def chat_completions(request: Request) -> Any:
+        # Parse inbound JSON body BEFORE creating StreamingResponse so 400/413 never hit
+        # a started response.
+        raw_body = await request.body()
+        if not raw_body:
+            raise HTTPException(status_code=400, detail="Request body must not be empty")
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON request body") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Request body must be a JSON object")
+
+        orchestrator: ProxyOrchestrator = request.app.state.orchestrator
+        return await orchestrator.handle_chat_completions(
+            payload=payload,
+            incoming_headers=request.headers,
+        )
+
+    @app.websocket("/ws/telemetry")
+    async def ws_telemetry(websocket: WebSocket) -> None:
+        if not verify_websocket_auth(websocket, cfg):
+            await websocket.close(code=1008)
+            return
+
+        await websocket.accept()
+        telemetry_hub: TelemetryHub = websocket.app.state.telemetry_hub
+        embedder: Embedder = websocket.app.state.embedder
+        queue = telemetry_hub.subscribe()
+
+        recv_task: asyncio.Task[Any] | None = None
+        queue_task: asyncio.Task[dict[str, Any]] | None = None
+        try:
+            status_env = build_session_status_envelope(
+                settings=cfg,
+                embedder_backend=embedder.backend_mode,
+                capability_mode=(
+                    CapabilityMode.WATCHDOG_ONLY
+                    if cfg.mode == "observe"
+                    else CapabilityMode.FULL_ACTIVE
+                ),
+            )
+            await websocket.send_text(json.dumps(status_env, ensure_ascii=False))
+
+            recv_task = asyncio.create_task(websocket.receive())
+            queue_task = asyncio.create_task(queue.get())
+
+            while True:
+                done, _ = await asyncio.wait(
+                    {recv_task, queue_task},
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if recv_task in done:
+                    msg = recv_task.result()
+                    if msg.get("type") == "websocket.disconnect":
+                        break
+                    recv_task = asyncio.create_task(websocket.receive())
+
+                if queue_task in done:
+                    envelope = queue_task.result()
+                    await websocket.send_text(json.dumps(envelope, ensure_ascii=False))
+                    queue_task = asyncio.create_task(queue.get())
+        except (WebSocketDisconnect, RuntimeError, ConnectionResetError, BrokenPipeError, OSError):
+            return
+        finally:
+            for task in (recv_task, queue_task):
+                if task is not None and not task.done():
+                    task.cancel()
+                    with contextlib.suppress(BaseException):
+                        await task
+            telemetry_hub.unsubscribe(queue)
+
+    return app
