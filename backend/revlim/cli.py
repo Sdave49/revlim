@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import copy
 import json
 import logging
 import os
 import platform
+import secrets
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import starlette
 import uvicorn
@@ -274,6 +278,81 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow binding non-loopback interfaces (unsafe)",
     )
+
+    bench_parser = subparsers.add_parser(
+        "bench", help="Run or verify the reproducible RevLim benchmark suite"
+    )
+    bench_parser.add_argument(
+        "--mode",
+        choices=("offline", "live"),
+        default="offline",
+        help="Execution mode: offline replay via MockTransport or live upstream",
+    )
+    bench_parser.add_argument(
+        "--suite",
+        choices=("offline_core", "calibration", "tier1", "core", "live"),
+        default="offline_core",
+        help="Built-in benchmark suite name",
+    )
+    bench_parser.add_argument("--dataset", default=None, help="Path to benchmark JSONL dataset")
+    bench_parser.add_argument(
+        "--arms",
+        nargs="+",
+        choices=("observe_baseline", "revlim_active", "fixed_token_cap"),
+        default=None,
+        help="Comparison arms to execute",
+    )
+    bench_parser.add_argument(
+        "--fixed-cap-tokens",
+        type=int,
+        default=None,
+        help="Optional explicit token cap B for fixed_token_cap (defaults to iso-budget)",
+    )
+    bench_parser.add_argument("--upstream", default=None, help="Live upstream base URL")
+    bench_parser.add_argument("--model", default=None, help="Optional live-mode model override")
+    bench_parser.add_argument(
+        "--api-key-env",
+        default=None,
+        help=(
+            "Environment variable holding upstream API key for live mode "
+            "(default OPENROUTER_API_KEY)"
+        ),
+    )
+    bench_parser.add_argument(
+        "--output-dir",
+        default=None,
+        help="Directory for summary.json, items.jsonl, telemetry.jsonl, and pareto_report.md",
+    )
+    bench_parser.add_argument("--run-id", default=None, help="Explicit benchmark run identifier")
+    bench_parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from checkpoint.sqlite3 in --output-dir",
+    )
+    bench_parser.add_argument(
+        "--concurrency", type=int, default=1, help="Bounded concurrency (default 1)"
+    )
+    bench_parser.add_argument(
+        "--max-items", type=int, default=None, help="Optional cap on dataset items"
+    )
+    bench_parser.add_argument(
+        "--offline-tier0",
+        action="store_true",
+        help="Force deterministic offline Tier-0 embedder",
+    )
+    bench_parser.add_argument(
+        "--allow-code-exec",
+        action="store_true",
+        help="Allow subprocess code grading (timeout=5s, disabled by default)",
+    )
+    bench_parser.add_argument(
+        "--verify-recorded",
+        default=None,
+        help="Verify recorded benchmark artifact directory or items.jsonl offline",
+    )
+    bench_parser.add_argument(
+        "--json", action="store_true", help="Output summary or verification report as JSON"
+    )
     return parser
 
 
@@ -325,6 +404,198 @@ def run_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_bench(args: argparse.Namespace) -> int:
+    """Execute offline/live benchmark suite or verify recorded benchmark artifacts."""
+    from revlim.bench import (
+        ARM_ORDER,
+        BenchmarkRunConfig,
+        CheckpointStore,
+        dumps_json_strict,
+        run_benchmark,
+        verify_recorded_artifacts,
+    )
+    from revlim.proxy.security import (
+        UpstreamSecurityError,
+        scrub_text_with_secrets,
+        validate_upstream_url,
+    )
+
+    explicit_api_key_env = args.api_key_env
+    api_key_env_name = (
+        str(explicit_api_key_env).strip()
+        if explicit_api_key_env is not None
+        else "OPENROUTER_API_KEY"
+    )
+    api_key_val = os.environ.get(api_key_env_name, "").strip() if api_key_env_name else ""
+    try:
+        settings = RevLimSettings(
+            offline_tier0=True if args.mode == "offline" else bool(args.offline_tier0)
+        )
+    except ValidationError as exc:
+        sys.stderr.write(scrub_secrets(str(exc), extra_secrets=(api_key_val,)) + "\n")
+        return 1
+
+    extra_secrets = tuple(s for s in (settings.session_token, api_key_val) if s)
+    for logger_name in ("revlim", "revlim.proxy", "revlim.bench"):
+        target_logger = logging.getLogger(logger_name)
+        _attach_secret_filter(target_logger, extra_secrets=extra_secrets)
+        for handler in target_logger.handlers:
+            _attach_secret_filter(handler, extra_secrets=extra_secrets)
+
+    if args.verify_recorded:
+        report = verify_recorded_artifacts(
+            Path(args.verify_recorded),
+            allow_code_exec=bool(args.allow_code_exec),
+        )
+        payload = {
+            "valid": report.valid,
+            "artifact_dir": report.artifact_dir,
+            "items_checked": report.items_checked,
+            "telemetry_events_checked": report.telemetry_events_checked,
+            "errors": list(report.errors),
+        }
+        if args.json:
+            rendered = dumps_json_strict(payload, indent=2)
+        else:
+            status_label = "PASS" if report.valid else "FAIL"
+            lines = [
+                f"RevLim Benchmark Verification: {status_label}",
+                f"  Artifact dir: {report.artifact_dir}",
+                f"  Items checked: {report.items_checked}",
+                f"  Telemetry events checked: {report.telemetry_events_checked}",
+            ]
+            for err in report.errors:
+                lines.append(f"  Error: {err}")
+            rendered = "\n".join(lines)
+        safe_out = scrub_text_with_secrets(rendered, settings, extra_secrets=extra_secrets)
+        sys.stdout.write(safe_out + "\n")
+        sys.stdout.flush()
+        return 0 if report.valid else 1
+
+    if args.mode == "live":
+        if explicit_api_key_env is not None and not api_key_env_name:
+            sys.stderr.write("--api-key-env must not be empty.\n")
+            return 1
+        if not args.upstream:
+            sys.stderr.write("Live mode requires --upstream URL.\n")
+            return 1
+        try:
+            validated_upstream = validate_upstream_url(args.upstream, settings)
+        except UpstreamSecurityError as exc:
+            sys.stderr.write(
+                scrub_text_with_secrets(str(exc), settings, extra_secrets=extra_secrets) + "\n"
+            )
+            return 1
+        upstream_host = (urlsplit(validated_upstream).hostname or "").strip()
+        if not api_key_val and (
+            not is_loopback_host(upstream_host) or explicit_api_key_env is not None
+        ):
+            sys.stderr.write(
+                f"Live mode requires non-empty {api_key_env_name} environment variable "
+                f"for upstream {upstream_host!r}.\n"
+            )
+            return 1
+
+    arms = list(args.arms) if args.arms else list(ARM_ORDER)
+    placeholder_output = Path(args.output_dir) if args.output_dir else Path("benchmark") / "results"
+    explicit_run_id = str(args.run_id).strip() if args.run_id is not None else None
+    probe_run_id = explicit_run_id if explicit_run_id is not None else "validation-probe"
+
+    # Validate flags & config BEFORE creating --output-dir or reading checkpoint.sqlite3.
+    try:
+        BenchmarkRunConfig(
+            run_id=probe_run_id,
+            mode=args.mode,
+            suite=args.suite,
+            dataset_path=Path(args.dataset) if args.dataset else None,
+            output_dir=placeholder_output,
+            arms=arms,
+            fixed_cap_tokens=args.fixed_cap_tokens,
+            upstream_url=args.upstream,
+            model_override=args.model,
+            api_key_env=api_key_env_name,
+            concurrency=args.concurrency,
+            max_items=args.max_items,
+            resume=bool(args.resume),
+            offline_tier0=True if args.mode == "offline" else bool(args.offline_tier0),
+            allow_code_exec=bool(args.allow_code_exec),
+        )
+    except ValidationError as exc:
+        sys.stderr.write(
+            scrub_text_with_secrets(str(exc), settings, extra_secrets=extra_secrets) + "\n"
+        )
+        return 1
+
+    if explicit_run_id:
+        run_id = explicit_run_id
+    elif args.resume and args.output_dir:
+        checkpoint_db = Path(args.output_dir) / "checkpoint.sqlite3"
+        if checkpoint_db.is_file():
+            existing_run_ids = CheckpointStore(checkpoint_db).list_run_ids()
+            if len(existing_run_ids) == 1:
+                run_id = existing_run_ids[0]
+            elif len(existing_run_ids) > 1:
+                sys.stderr.write(
+                    f"Multiple run_ids found in {checkpoint_db}: {', '.join(existing_run_ids)}. "
+                    "Pass --run-id to select one.\n"
+                )
+                return 1
+            else:
+                run_id = (
+                    f"bench-{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}-"
+                    f"{secrets.token_hex(3)}"
+                )
+        else:
+            run_id = (
+                f"bench-{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(3)}"
+            )
+    else:
+        run_id = (
+            f"bench-{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(3)}"
+        )
+
+    output_dir = (
+        Path(args.output_dir) if args.output_dir else Path("benchmark") / "results" / run_id
+    )
+
+    try:
+        cfg = BenchmarkRunConfig(
+            run_id=run_id,
+            mode=args.mode,
+            suite=args.suite,
+            dataset_path=Path(args.dataset) if args.dataset else None,
+            output_dir=output_dir,
+            arms=arms,
+            fixed_cap_tokens=args.fixed_cap_tokens,
+            upstream_url=args.upstream,
+            model_override=args.model,
+            api_key_env=api_key_env_name,
+            concurrency=args.concurrency,
+            max_items=args.max_items,
+            resume=bool(args.resume),
+            offline_tier0=True if args.mode == "offline" else bool(args.offline_tier0),
+            allow_code_exec=bool(args.allow_code_exec),
+        )
+        summary = asyncio.run(run_benchmark(cfg))
+    except (ValidationError, ValueError, FileNotFoundError, OSError) as exc:
+        sys.stderr.write(
+            scrub_text_with_secrets(str(exc), settings, extra_secrets=extra_secrets) + "\n"
+        )
+        return 1
+
+    if args.json:
+        rendered = dumps_json_strict(summary.model_dump(mode="json"), indent=2)
+    else:
+        rendered = (
+            f"{summary.pareto_table_markdown}\n"
+            f"Artifacts written to: {output_dir.resolve()}\n"
+        )
+    safe_out = scrub_text_with_secrets(rendered, settings, extra_secrets=extra_secrets)
+    sys.stdout.write(safe_out + "\n")
+    sys.stdout.flush()
+    return 0
+
+
 def _configure_stdio_utf8() -> None:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -342,6 +613,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_doctor(as_json=bool(args.json))
     if args.command == "serve":
         return run_serve(args)
+    if args.command == "bench":
+        return run_bench(args)
     parser.print_help()
     return 2
 
