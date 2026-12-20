@@ -29,12 +29,20 @@ const CATEGORY_ORDER = [
   "watchdog_or_tool",
 ] as const;
 
+const CATEGORY_LABELS: Record<string, string> = {
+  all: "All Categories",
+  oscillation_loop: "Oscillation Loop",
+  pivot_self_correction: "Self-Correction Pivot",
+  clean_reasoning: "Clean Reasoning",
+  watchdog_or_tool: "Watchdog & Tools",
+};
+
 const CHART_W = safeViewBoxDim(440, 440);
-const CHART_H = safeViewBoxDim(260, 260);
+const CHART_H = safeViewBoxDim(286, 286);
 const PAD_L = 54;
 const PAD_R = 22;
-const PAD_T = 24;
-const PAD_B = 56;
+const PAD_T = 26;
+const PAD_B = 66;
 const PLOT_RIGHT = CHART_W - PAD_R;
 const PLOT_BOTTOM = CHART_H - PAD_B;
 const X_TICKS = [0, 10, 20, 30, 40] as const;
@@ -96,6 +104,7 @@ export function ParetoComparisonPanel({
   telemetryEventsChecked,
 }: ParetoComparisonPanelProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
 
   const arms = summary.arms_executed
     .map((armKey) => summary.arms[armKey])
@@ -152,7 +161,6 @@ export function ParetoComparisonPanel({
     return found ? [{ armName: arm.arm, cat: found }] : [];
   });
 
-  // Plain-English takeaway derived strictly from the verified summary props.
   const highlightArm = revlimPt?.arm ?? arms[0] ?? null;
   const takeaway = highlightArm
     ? (() => {
@@ -171,7 +179,6 @@ export function ParetoComparisonPanel({
       })()
     : "No benchmark arms were executed in this summary.";
 
-  // Two-line dot-anchored labels with collision avoidance and leader ticks.
   const pointBoxes = points.map(({ savedPct, accPct }) => {
     const cx = projectX(savedPct);
     const cy = projectY(accPct);
@@ -298,19 +305,19 @@ export function ParetoComparisonPanel({
       <div className="panel-head">
         <div>
           <p className="eyebrow">{sourceLabel}</p>
-          <h2>Pareto Frontier &amp; 3-Arm Benchmark Comparison</h2>
+          <h2>Pareto Frontier &amp; 3-Arm Benchmark</h2>
         </div>
         <div className="pareto-badges">
-          <span className="badge badge-emerald">
-            Verified {summary.item_count} items × {arms.length} arms
+          <span className="badge badge-emerald mono-tabular">
+            {summary.item_count} items &times; {arms.length} arms
           </span>
           {typeof itemsChecked === "number" && (
-            <span className="badge badge-neutral">
-              {itemsChecked} checked · {telemetryEventsChecked ?? summary.telemetry_event_count} events
+            <span className="badge badge-neutral mono-tabular">
+              {itemsChecked} checked &middot; {telemetryEventsChecked ?? summary.telemetry_event_count} events
             </span>
           )}
           {summary.iso_budget_cap_tokens !== null && (
-            <span className="badge badge-amber">
+            <span className="badge badge-amber mono-tabular">
               Iso-Budget B={summary.iso_budget_cap_tokens} tok
             </span>
           )}
@@ -409,7 +416,7 @@ export function ParetoComparisonPanel({
               <text
                 key={`tx-${tick}`}
                 x={projectX(tick)}
-                y={PLOT_BOTTOM + 16}
+                y={PLOT_BOTTOM + 18}
                 textAnchor="middle"
                 className="svg-axis-label"
               >
@@ -429,17 +436,17 @@ export function ParetoComparisonPanel({
             ))}
             <text
               x={PAD_L + (PLOT_RIGHT - PAD_L) / 2}
-              y={CHART_H - 8}
+              y={CHART_H - 14}
               textAnchor="middle"
               className="svg-axis-title"
             >
-              Reasoning Tokens Saved (%) →
+              Reasoning Tokens Saved (%) &rarr;
             </text>
             <text
-              x={12}
+              x={14}
               y={(PAD_T + PLOT_BOTTOM) / 2}
               textAnchor="middle"
-              transform={`rotate(-90 12 ${(PAD_T + PLOT_BOTTOM) / 2})`}
+              transform={`rotate(-90 14 ${(PAD_T + PLOT_BOTTOM) / 2})`}
               className="svg-axis-title"
             >
               Accuracy (%)
@@ -475,7 +482,7 @@ export function ParetoComparisonPanel({
                         : "svg-pareto-dot"
                     }
                     fill={meta.color}
-                    stroke="#07090E"
+                    stroke="#06080C"
                     strokeWidth={1.8}
                   />
                   <text
@@ -509,12 +516,9 @@ export function ParetoComparisonPanel({
                 <tr>
                   <th>Arm</th>
                   <th>Accuracy</th>
-                  <th>Mean R-Tok</th>
+                  <th>Mean Tok</th>
                   <th>Saved</th>
-                  <th>Det P99</th>
                   <th>False Exit</th>
-                  <th>Harmful</th>
-                  <th>Pivots</th>
                 </tr>
               </thead>
               <tbody>
@@ -524,18 +528,30 @@ export function ParetoComparisonPanel({
                   return (
                     <tr key={arm.arm} className={isWinner ? "row-highlight" : ""}>
                       <td>
-                        <span className="arm-cell">
+                        <div className="arm-cell">
                           <i className="dot" style={{ background: meta.color }} />
-                          {meta.label}
-                          {arm.iso_budget_cap_tokens !== null
-                            ? ` (B=${arm.iso_budget_cap_tokens})`
-                            : ""}
-                        </span>
+                          <div className="arm-cell-text">
+                            <span>{meta.label}</span>
+                            {arm.iso_budget_cap_tokens !== null && (
+                              <span className="cell-sub mono-tabular">
+                                B={arm.iso_budget_cap_tokens} tok
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td>
-                        {formatPct(arm.accuracy * 100)} ({arm.correct_count}/{arm.total_items})
+                        <div>{formatPct(arm.accuracy * 100)}</div>
+                        <div className="cell-sub">
+                          {arm.correct_count}/{arm.total_items}
+                        </div>
                       </td>
-                      <td>{arm.mean_reasoning_tokens.toFixed(1)}</td>
+                      <td>
+                        <div>{arm.mean_reasoning_tokens.toFixed(1)}</div>
+                        <div className="cell-sub">
+                          P99 {arm.detector_eval_ms_p99.toFixed(2)} ms
+                        </div>
+                      </td>
                       <td
                         className={
                           arm.reasoning_tokens_saved_pct > 0 ? "tone-emerald" : ""
@@ -544,15 +560,11 @@ export function ParetoComparisonPanel({
                         {arm.reasoning_tokens_saved_pct >= 0 ? "+" : ""}
                         {formatPct(arm.reasoning_tokens_saved_pct)}
                       </td>
-                      <td>{arm.detector_eval_ms_p99.toFixed(2)} ms</td>
                       <td className={arm.false_exit_rate > 0 ? "tone-danger" : "tone-emerald"}>
-                        {formatPct(arm.false_exit_rate * 100)}
-                      </td>
-                      <td className={arm.harmful_exit_count > 0 ? "tone-danger" : "tone-emerald"}>
-                        {arm.harmful_exit_count}
-                      </td>
-                      <td className={arm.pivot_protected_count > 0 ? "tone-purple" : ""}>
-                        {arm.pivot_protected_count}
+                        <div>{formatPct(arm.false_exit_rate * 100)}</div>
+                        <div className="cell-sub">
+                          {arm.harmful_exit_count} harmful
+                        </div>
                       </td>
                     </tr>
                   );
@@ -569,66 +581,106 @@ export function ParetoComparisonPanel({
       </div>
 
       <div className="pareto-bottom-band">
-        <div className="category-bar">
-          <span className="eyebrow">Per-Category Breakdown</span>
-          <div className="pill-tabs" role="tablist" aria-label="Benchmark category filter">
-            {CATEGORY_ORDER.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={selectedCategory === cat}
-                className={`pill-tab ${
-                  selectedCategory === cat ? "pill-tab-active" : ""
-                }`}
-                onClick={() => setSelectedCategory(cat)}
-              >
-                {cat === "all" ? "All Categories" : cat}
-              </button>
-            ))}
-          </div>
-        </div>
+        <button
+          type="button"
+          className="breakdown-toggle"
+          aria-expanded={isBreakdownOpen}
+          aria-controls="pareto-category-breakdown"
+          onClick={() => setIsBreakdownOpen((prev) => !prev)}
+        >
+          <span className="breakdown-toggle-left">
+            <svg
+              className={`breakdown-chevron ${
+                isBreakdownOpen ? "breakdown-chevron-open" : ""
+              }`}
+              viewBox="0 0 12 12"
+              width="12"
+              height="12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M4 2.5 8 6l-4 3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Per-Category Breakdown</span>
+            <span className="muted-copy">
+              4 behavioral categories &times; {arms.length} arms
+            </span>
+          </span>
+          <span className="inspector-chip">
+            {isBreakdownOpen ? "Hide table" : "View breakdown"}
+          </span>
+        </button>
 
-        <div className="pareto-table-wrap">
-          <table className="data-table data-table-compact mono-tabular">
-            <thead>
-              <tr>
-                <th>Arm</th>
-                <th>Category</th>
-                <th>Accuracy</th>
-                <th>Mean R-Tok</th>
-                <th>Saved</th>
-                <th>False Exit</th>
-                <th>Harmful</th>
-              </tr>
-            </thead>
-            <tbody>
-              {categoryRows.map(({ armName, cat }) => (
-                <tr
-                  key={`${armName}-${cat.category}`}
-                  className={armName === "revlim_active" ? "row-arm-revlim" : ""}
-                >
-                  <td>{ARM_DISPLAY[armName]?.label ?? armName}</td>
-                  <td>{cat.category}</td>
-                  <td className={cat.accuracy < 1 ? "tone-danger" : ""}>
-                    {formatPct(cat.accuracy * 100)} ({cat.correct_count}/{cat.total_items})
-                  </td>
-                  <td>{cat.mean_reasoning_tokens.toFixed(1)}</td>
-                  <td>
-                    {cat.reasoning_tokens_saved_pct >= 0 ? "+" : ""}
-                    {formatPct(cat.reasoning_tokens_saved_pct)}
-                  </td>
-                  <td className={cat.false_exit_rate > 0 ? "tone-danger" : ""}>
-                    {formatPct(cat.false_exit_rate * 100)}
-                  </td>
-                  <td className={cat.harmful_exit_count > 0 ? "tone-danger" : ""}>
-                    {cat.harmful_exit_count}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {isBreakdownOpen && (
+          <div id="pareto-category-breakdown" className="breakdown-body">
+            <div className="category-bar">
+              <div className="pill-tabs" role="tablist" aria-label="Benchmark category filter">
+                {CATEGORY_ORDER.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedCategory === cat}
+                    className={`pill-tab ${
+                      selectedCategory === cat ? "pill-tab-active" : ""
+                    }`}
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    {CATEGORY_LABELS[cat] ?? cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pareto-table-wrap">
+              <table className="data-table data-table-compact mono-tabular">
+                <thead>
+                  <tr>
+                    <th>Arm</th>
+                    <th>Category</th>
+                    <th>Accuracy</th>
+                    <th>Mean R-Tok</th>
+                    <th>Saved</th>
+                    <th>False Exit</th>
+                    <th>Harmful</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryRows.map(({ armName, cat }) => (
+                    <tr
+                      key={`${armName}-${cat.category}`}
+                      className={armName === "revlim_active" ? "row-arm-revlim" : ""}
+                    >
+                      <td>{ARM_DISPLAY[armName]?.label ?? armName}</td>
+                      <td>{CATEGORY_LABELS[cat.category] ?? cat.category}</td>
+                      <td className={cat.accuracy < 1 ? "tone-danger" : ""}>
+                        {formatPct(cat.accuracy * 100)} ({cat.correct_count}/{cat.total_items})
+                      </td>
+                      <td>{cat.mean_reasoning_tokens.toFixed(1)}</td>
+                      <td>
+                        {cat.reasoning_tokens_saved_pct >= 0 ? "+" : ""}
+                        {formatPct(cat.reasoning_tokens_saved_pct)}
+                      </td>
+                      <td className={cat.false_exit_rate > 0 ? "tone-danger" : ""}>
+                        {formatPct(cat.false_exit_rate * 100)}
+                      </td>
+                      <td className={cat.harmful_exit_count > 0 ? "tone-danger" : ""}>
+                        {cat.harmful_exit_count}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -35,8 +35,8 @@ const DYN_RIGHT = 98;
 const DYN_PLOT_RIGHT = DYN_W - DYN_RIGHT;
 const DYN_TOP = 20;
 const DYN_METRIC_BOTTOM = 214;
-const DYN_LAT_TOP = 262;
-const DYN_LAT_BOTTOM = 352;
+const DYN_LAT_TOP = 264;
+const DYN_LAT_BOTTOM = 354;
 
 const PCA_LABEL_DIRECTIONS: ReadonlyArray<{ dx: number; dy: number }> = [
   { dx: 0.72, dy: -0.69 },
@@ -90,6 +90,11 @@ export function TrajectoryCanvas({
       : steps.length > 0
         ? steps[steps.length - 1].step_index
         : null;
+
+  const activeStep =
+    effectiveSelected !== null
+      ? steps.find((s) => s.step_index === effectiveSelected) ?? null
+      : null;
 
   const pcaPoints = steps
     .map((s) => {
@@ -171,8 +176,6 @@ export function TrajectoryCanvas({
   const pcaRefRadius = Math.max(24, Math.min(pcaPlotW, pcaPlotH) * 0.42);
   const bracket = 10;
 
-  // Deterministic radial label separation so closely stacked steps (e.g. S2/S4)
-  // keep every step label legible with a subtle leader tick.
   const pcaLabelPlacements = new Map<number, PcaLabelPlacement>();
   const placedLabelBoxes: PcaLabelBox[] = [];
   const pcaPointBoxes: PcaLabelBox[] = pcaSvgCoords.map((p) => ({
@@ -321,17 +324,17 @@ export function TrajectoryCanvas({
   const thresholdPillCenterX = thresholdPillX + thresholdPillW / 2;
 
   const selectedStepSx =
-    effectiveSelected !== null
-      ? projectStepX(effectiveSelected)
-      : null;
+    effectiveSelected !== null ? projectStepX(effectiveSelected) : null;
 
   return (
     <section className="canvas-grid" aria-label="Reasoning Trajectory and Dynamics">
       <article className="glass-panel canvas-panel">
         <div className="panel-head">
           <div>
-            <p className="eyebrow">2D Semantic Geometry</p>
             <h2>2D PCA Trajectory</h2>
+            <p className="panel-subtitle">
+              Maps each thought in 2D space &mdash; loops pull back onto prior points.
+            </p>
           </div>
           <span className="badge badge-neutral mono-tabular">
             {pcaPoints.length}/{steps.length} pts
@@ -454,7 +457,7 @@ export function TrajectoryCanvas({
                   d={pcaPathD}
                   className="svg-series-line svg-series-trajectory"
                   fill="none"
-                  stroke="rgba(168, 85, 247, 0.7)"
+                  stroke="rgba(168, 85, 247, 0.72)"
                   strokeWidth={2}
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -497,7 +500,7 @@ export function TrajectoryCanvas({
                       cy={sy}
                       r={idx === 0 ? 6 : 5.5}
                       fill={color}
-                      stroke="#07090E"
+                      stroke="#06080C"
                       strokeWidth={1.5}
                     />
                     {placement?.leader && (
@@ -545,8 +548,10 @@ export function TrajectoryCanvas({
       <article className="glass-panel canvas-panel">
         <div className="panel-head">
           <div>
-            <p className="eyebrow">Phase-Space &amp; CPU Latency</p>
             <h2>Reasoning Dynamics Timeline</h2>
+            <p className="panel-subtitle">
+              Tracks repetition rising vs. progress stalling &mdash; under 1 ms per step.
+            </p>
           </div>
           <span className="badge badge-neutral mono-tabular">
             {steps.length} steps
@@ -705,22 +710,31 @@ export function TrajectoryCanvas({
                 />
               )}
 
-              {/* Dedicated CPU latency sub-band (90px tall, clearly separated from metric curves) */}
               <g aria-hidden="true">
                 <line
                   x1={DYN_LEFT}
-                  y1={DYN_LAT_TOP - 26}
+                  y1={DYN_LAT_TOP - 28}
                   x2={DYN_PLOT_RIGHT}
-                  y2={DYN_LAT_TOP - 26}
+                  y2={DYN_LAT_TOP - 28}
                   className="svg-subband-divider"
                 />
                 <text
                   x={DYN_LEFT + 2}
-                  y={DYN_LAT_TOP - 12}
+                  y={DYN_LAT_TOP - 13}
                   className="svg-subband-label"
                 >
-                  Detector CPU latency · eval_ms
+                  Detector CPU latency
                 </text>
+                {activeStep && (
+                  <text
+                    x={DYN_PLOT_RIGHT}
+                    y={DYN_LAT_TOP - 13}
+                    textAnchor="end"
+                    className="svg-subband-readout"
+                  >
+                    {`S${activeStep.step_index}: ${formatMs(activeStep.eval_ms)}`}
+                  </text>
+                )}
                 <rect
                   x={DYN_LEFT}
                   y={DYN_LAT_TOP - 6}
@@ -781,9 +795,10 @@ export function TrajectoryCanvas({
 
               {steps.map((s) => {
                 const sx = projectStepX(s.step_index);
-                const barTop = finiteOr(
+                const evalMs = finiteOr(s.eval_ms, 0);
+                const scaledTop = finiteOr(
                   linearScale(
-                    safeEvalMs(s.eval_ms),
+                    safeEvalMs(evalMs),
                     0,
                     25,
                     DYN_LAT_BOTTOM,
@@ -791,11 +806,12 @@ export function TrajectoryCanvas({
                   ),
                   DYN_LAT_BOTTOM,
                 );
-                const barH = Math.max(2, finiteOr(DYN_LAT_BOTTOM - barTop, 2));
+                const rawBarH = finiteOr(DYN_LAT_BOTTOM - scaledTop, 0);
+                const barH = evalMs > 0 ? Math.max(6, rawBarH) : 0;
+                const barTop = finiteOr(DYN_LAT_BOTTOM - barH, DYN_LAT_BOTTOM);
                 const isSelected = s.step_index === effectiveSelected;
                 const dotColor = DECISION_COLOR[s.decision];
                 const phiY = projectUnitY(s.phi_max);
-                const evalMs = finiteOr(s.eval_ms, 0);
                 const phiVal = finiteOr(s.phi_max, 0);
                 const qVal = finiteOr(s.q_ratio, 0);
                 const nerVal = finiteOr(s.ner_ratio, 0);
@@ -807,17 +823,17 @@ export function TrajectoryCanvas({
                     onClick={() => onSelectStep(s.step_index)}
                   >
                     <rect
-                      x={sx - 6}
+                      x={sx - 7}
                       y={barTop}
-                      width={12}
+                      width={14}
                       height={barH}
-                      rx={2.5}
+                      rx={3}
                       fill={
                         evalMs > 15
                           ? "#EF4444"
                           : isSelected
                             ? "#F59E0B"
-                            : "rgba(148, 163, 184, 0.55)"
+                            : "rgba(148, 163, 184, 0.58)"
                       }
                     />
                     <circle
@@ -825,11 +841,11 @@ export function TrajectoryCanvas({
                       cy={phiY}
                       r={isSelected ? 5 : 3.5}
                       fill={dotColor}
-                      stroke="#07090E"
+                      stroke="#06080C"
                       strokeWidth={1.2}
                     />
                     <title>
-                      {`Step ${s.step_index} · ${s.decision} · phi=${phiVal.toFixed(3)} · q=${qVal.toFixed(3)} · ner=${nerVal.toFixed(3)} · ${formatMs(evalMs)}`}
+                      {`Step ${s.step_index} \u00B7 ${s.decision} \u00B7 phi=${phiVal.toFixed(3)} \u00B7 q=${qVal.toFixed(3)} \u00B7 ner=${nerVal.toFixed(3)} \u00B7 ${formatMs(evalMs)}`}
                     </title>
                   </g>
                 );
@@ -838,7 +854,7 @@ export function TrajectoryCanvas({
 
             <div className="legend-row">
               <span>
-                <i className="dot" style={{ background: "#F59E0B" }} /> phi_max
+                <i className="dot" style={{ background: "#F59E0B" }} /> phi_max (repetition)
               </span>
               <span>
                 <i className="dot" style={{ background: "#10B981" }} /> q_ratio (progress)
@@ -847,29 +863,30 @@ export function TrajectoryCanvas({
                 <i className="dot" style={{ background: "#38BDF8" }} /> jaccard_max
               </span>
               <span>
-                <i className="dot" style={{ background: "#A855F7" }} /> ner_ratio
+                <i className="dot" style={{ background: "#A855F7" }} /> ner_ratio (pivot)
               </span>
-              <span className="legend-sep">|</span>
-              <span>Click any step node to inspect</span>
             </div>
 
-            <div className="step-chip-rail" aria-label="Step selector pills">
-              {steps.map((s) => {
-                const isSelected = s.step_index === effectiveSelected;
-                return (
-                  <button
-                    key={s.step_index}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={`step-chip mono-tabular ${
-                      isSelected ? "step-chip-active" : ""
-                    }`}
-                    onClick={() => onSelectStep(s.step_index)}
-                  >
-                    S{s.step_index}
-                  </button>
-                );
-              })}
+            <div className="step-rail-bar">
+              <div className="step-chip-rail" aria-label="Step selector pills">
+                {steps.map((s) => {
+                  const isSelected = s.step_index === effectiveSelected;
+                  return (
+                    <button
+                      key={s.step_index}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`step-chip mono-tabular ${
+                        isSelected ? "step-chip-active" : ""
+                      }`}
+                      onClick={() => onSelectStep(s.step_index)}
+                    >
+                      S{s.step_index}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="step-rail-hint">Select a step to inspect</span>
             </div>
           </div>
         )}
