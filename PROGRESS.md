@@ -3,9 +3,9 @@
 > Handoff Rule: Run tests, update this file, and commit before switching between Antigravity and DeepAI Code.
 
 ## Current Phase
-- Active Phase: Phase 4 - Live Control Room & Vercel Zero-Install Demo (Phase 3 benchmark completed & verified)
-- Last Verified Commit: 25ca3e4 (Phase 3 benchmark runner, grader, Pareto stats, CLI, fixtures, tests & Phase 3 /audit-slice hardening uncommitted in working tree)
-- Last Test Status: PASS — `revlim doctor --json` status `ok` (exit 0); `revlim bench --mode offline` 15 items / 3 arms / 319 telemetry events (exit 0); `revlim bench --verify-recorded` 45 items / 319 events PASS (exit 0); `ruff check backend` 0 errors (exit 0); `pytest backend/tests -v` 65 passed (13 benchmark + 27 detector + 19 proxy integration + 6 smoke, exit 0); `vitest --run` 2 passed (1 file, exit 0); `vite build` & `vite build --mode demo` built cleanly (exit 0)
+- Active Phase: Phase 5 - Live Upstream Model Validation, Threshold Calibration & Launch Polish (Phase 4 Control Room & Vercel Zero-Install Demo completed & verified)
+- Last Verified Commit: ba24683 (Phase 4 Live Control Room, pure-Python wsproto WS runtime, verified offline demo bundle, Vercel config & tests in working tree)
+- Last Test Status: PASS — `revlim doctor --json` status `ok` (exit 0); `ruff check backend` 0 errors (exit 0); `pytest backend/tests -v` 67 passed (13 benchmark + 27 detector + 19 proxy integration + 6 smoke + 2 ws_runtime, exit 0); `vitest --run` 18 passed (5 files, exit 0); `vite build` & `vite build --mode demo` built cleanly (exit 0)
 
 ## Phase Checklist
 - [x] Phase 0: Fortress Setup
@@ -30,9 +30,14 @@
   - [x] `benchmark/fixtures/offline_suite.jsonl` (15-item suite across `oscillation_loop`, `pivot_self_correction`, `clean_reasoning`, and `watchdog_or_tool` incl. `CONVERGED_EXIT`, `LOOP_BREAKER_EXIT`, `PIVOT_PROTECTED`, `WATCHDOG_ONLY`, `tool_calls`, and `stream: false`)
   - [x] `backend/tests/test_benchmark.py` (13 offline tests covering hardened zero-`eval` grader with bool/MC/tuple/`DEVNULL` code isolation, DoS bounds, zero-drop >70-step TraceStore telemetry reconciliation, chronological Call-2 extraction, apples-to-apples token source pairing, checkpoint drift & CLI `--resume` guards, strict `--verify-recorded` tamper detection, error isolation, SSRF/API-key guards, and zero secret leaks)
   - [x] /audit-slice (Phase 3 adversarial audit & hardening) passed with zero blockers
-- [ ] Phase 4: Live Control Room & Vercel Zero-Install Demo
-- [ ] Phase 5: Adversarial Audit, Fuzzing & THREAT_MODEL.md
-- [ ] Phase 6: Packaging, Demo Video & GitHub Launch
+- [x] Phase 4: Live Control Room & Vercel Zero-Install Demo
+  - [x] `pyproject.toml` + `backend/revlim/cli.py` (`wsproto>=1.2.0`, `ws="wsproto"` alongside `http="h11"`) + `backend/tests/test_ws_runtime.py` (2 loopback TCP WebSocket handshake & auth tests)
+  - [x] `scripts/export_demo_bundle.py` + `frontend/src/demo/verifiedDemoBundle.json` (15 verified offline scenarios × 3 arms, 310 per-request envelopes validated via `verify_recorded_artifacts` + `Draft202012Validator`, zero secrets/host paths)
+  - [x] Live Control Room & Demo Replay UI (`frontend/src/types/telemetry.ts`, `lib/{mode,math,security,liveClient}.ts`, `state/{telemetryStore,replayEngine}.ts`, `components/{ControlRoomHeader,DemoReplayBar,LiveConnectionPanel,KpiStrip,RequestSwitcher,TrajectoryCanvas,TelemetryInspector,ParetoComparisonPanel,VisualizationErrorBoundary,DemoWorkspace,LiveWorkspace}.tsx`, `App.tsx`, `index.css`, `index.html`)
+  - [x] `vercel.json` (repo-root single canonical Vercel config for `frontend/dist-demo/` with `connect-src 'none'` CSP & SPA rewrites)
+  - [x] Frontend Vitest suite expanded to 18 tests across 5 files (`telemetry.test.ts`, `telemetryStore.test.ts`, `security.test.ts`, `demoIsolation.test.tsx`, `App.test.tsx`)
+- [ ] Phase 5: Live Upstream Model Validation, Threshold Calibration & Launch Polish
+- [ ] Phase 6: Adversarial Audit, Fuzzing & THREAT_MODEL.md / Packaging & Launch
 
 ## Verification Commands (Windows 11 PowerShell)
 - Set env: $env:PYTHONUTF8="1"; $env:REVLIM_OFFLINE_TIER0="1"

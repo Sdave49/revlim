@@ -357,7 +357,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def run_serve(args: argparse.Namespace) -> int:
-    """Validate runtime settings and launch Uvicorn with pure-Python h11 HTTP."""
+    """Validate runtime settings and launch Uvicorn with pure-Python h11 HTTP and wsproto WS."""
     from revlim.proxy import create_app
     from revlim.proxy.security import UpstreamSecurityError, validate_upstream_url
 
@@ -397,6 +397,7 @@ def run_serve(args: argparse.Namespace) -> int:
         host=settings.host,
         port=settings.port,
         http="h11",
+        ws="wsproto",
         log_level="warning",
         access_log=False,
         log_config=_build_uvicorn_log_config(settings.session_token),
