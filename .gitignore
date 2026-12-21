@@ -39,3 +39,4 @@ benchmark/results/*.sqlite*
 Thumbs.db
 .vscode/
 .idea/
+.vercel
