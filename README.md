@@ -16,6 +16,14 @@ RevLim monitors the live stream on CPU (<15 ms budget), tracks semantic repetiti
 
 ---
 
+## Control Room Preview
+
+![RevLim Control Room Demo Replay](docs/demo-control-room.png)
+
+*Zero-install static demo at [revlim.vercel.app](https://revlim.vercel.app) (`connect-src 'none'`, verified offline Tier-0 bundle).*
+
+---
+
 ## Verified Benchmark Results (Offline Tier-0 Suite)
 
 Evaluated across **15 items x 3 arms (45 checked, 313 telemetry events)** spanning four behavioral categories: *Oscillation Loop*, *Self-Correction Pivot*, *Clean Reasoning*, and *Dual-Mode Watchdog & Tools*.
