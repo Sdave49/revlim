@@ -37,7 +37,11 @@
   - [x] `vercel.json` (repo-root single canonical Vercel config for `frontend/dist-demo/` with `connect-src 'none'` CSP & SPA rewrites)
   - [x] Frontend Vitest suite expanded to 18 tests across 5 files (`telemetry.test.ts`, `telemetryStore.test.ts`, `security.test.ts`, `demoIsolation.test.tsx`, `App.test.tsx`)
 - [ ] Phase 5: Live Upstream Model Validation, Threshold Calibration & Launch Polish
-- [ ] Phase 6: Adversarial Audit, Fuzzing & THREAT_MODEL.md / Packaging & Launch
+- [x] Phase 6: Adversarial Audit, Fuzzing & THREAT_MODEL.md / Packaging & Launch
+  - [x] `backend/tests/test_adversarial_fuzz.py` (73 deterministic seeded fuzz & adversarial security tests; 140/140 pytest passing)
+  - [x] `backend/revlim/proxy/security.py` hardening (exempt allowlisted IPv6 loopback `::1` from `is_reserved`; UTF-8 byte `compare_digest` + `UnicodeEncodeError` guard in `verify_token`)
+  - [x] `docs/THREAT_MODEL.md` (trust boundaries, SSRF/Host/Origin/secret-scrubbing/DoS/CSP mitigations, Phase 6 findings, residual risks)
+  - [x] `v0.1.0` GitHub Release published via `gh` and `docs/demo-control-room.png` embedded in `README.md`
 
 ## Verification Commands (Windows 11 PowerShell)
 - Set env: $env:PYTHONUTF8="1"; $env:REVLIM_OFFLINE_TIER0="1"

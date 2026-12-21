@@ -284,7 +284,7 @@ def _validate_ip_address(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) 
             raise UpstreamSecurityError(
                 "Link-local or cloud metadata IP target is disallowed", status_code=403
             )
-        if candidate.is_multicast or candidate.is_reserved:
+        if candidate.is_multicast or (candidate.is_reserved and not candidate.is_loopback):
             raise UpstreamSecurityError(
                 "Multicast or reserved IP target is disallowed", status_code=403
             )
@@ -433,7 +433,12 @@ def verify_token(candidate: str | None, expected_token: str) -> bool:
     """Constant-time validation of the 256-bit RevLim session token."""
     if not candidate or not expected_token:
         return False
-    return secrets.compare_digest(candidate, expected_token)
+    try:
+        cand_bytes = candidate.encode("utf-8")
+        exp_bytes = expected_token.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return secrets.compare_digest(cand_bytes, exp_bytes)
 
 
 def verify_websocket_auth(websocket: WebSocket, settings: RevLimSettings) -> bool:
