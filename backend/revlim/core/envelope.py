@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -194,12 +195,22 @@ def _extract_target_from_args(args_raw: str) -> str:
     return ""
 
 
+_NONZERO_FAIL_RE = re.compile(
+    r"\b(?:([1-9]\d*)\s+(?:failed|errors?)"
+    r"|found\s+([1-9]\d*)\s+errors?"
+    r"|failures?\s*[:=]\s*([1-9]\d*))\b",
+    re.IGNORECASE,
+)
+
+
 def _looks_like_tool_error(text: str) -> bool:
     if not text:
         return False
     low = text[:4000].lower()
-    return any(hint in low for hint in _ERROR_HINTS) or (
-        "returncode=" in low and "returncode=0" not in low
+    return (
+        any(hint in low for hint in _ERROR_HINTS)
+        or ("returncode=" in low and "returncode=0" not in low)
+        or bool(_NONZERO_FAIL_RE.search(text[-4000:]))
     )
 
 

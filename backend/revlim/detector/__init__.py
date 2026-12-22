@@ -1,7 +1,17 @@
-"""RevLim detector package (v0.1.1 core + v2.0 Layer 1 upgrades)."""
+"""RevLim detector package (v0.1.1 + v2.0 Layer 1 & Layer 2)."""
 
 from __future__ import annotations
 
+from revlim.detector.agent_loop import (
+    AgentLoopConfig,
+    AgentLoopDecision,
+    AgentLoopDetector,
+    AgentLoopKind,
+    ToolStepRecord,
+    build_circuit_breaker_response,
+    extract_failure_count,
+    fingerprint_error,
+)
 from revlim.detector.breakeven import (
     BreakEvenConfig,
     BreakEvenDecision,
@@ -56,6 +66,10 @@ from revlim.detector.segmenter import (
 )
 
 __all__ = [
+    "AgentLoopConfig",
+    "AgentLoopDecision",
+    "AgentLoopDetector",
+    "AgentLoopKind",
     "BreakEvenConfig",
     "BreakEvenDecision",
     "BreakEvenInput",
@@ -83,12 +97,16 @@ __all__ = [
     "StepEvaluation",
     "StepMetrics",
     "TokenCalibrator",
+    "ToolStepRecord",
     "TrajectoryGeometry",
+    "build_circuit_breaker_response",
     "build_fail_open_metrics",
     "evaluate_call2_breakeven",
     "extract_candidate_answer",
     "extract_char_4grams",
     "extract_entities",
+    "extract_failure_count",
+    "fingerprint_error",
     "has_provisional_answer_cue",
     "is_offline_tier0_enabled",
     "l2_normalize",
