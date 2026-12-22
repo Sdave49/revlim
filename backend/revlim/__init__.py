@@ -2,5 +2,5 @@
 
 from revlim.config import RevLimSettings, get_settings, scrub_secrets
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 __all__ = ["RevLimSettings", "__version__", "get_settings", "scrub_secrets"]

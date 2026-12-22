@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "revlim"
-version = "0.1.1"
+version = "0.2.0"
 description = "The rev limiter for overthinking AI — CPU-only local streaming proxy, live Control Room, and reproducible benchmark."
 readme = "README.md"
 license = { text = "MIT" }

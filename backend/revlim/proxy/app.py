@@ -133,7 +133,7 @@ def create_app(
 
     app = FastAPI(
         title="RevLim Local Proxy",
-        version="0.1.1",
+        version="0.2.0",
         lifespan=lifespan,
         max_body_size=None,
     )

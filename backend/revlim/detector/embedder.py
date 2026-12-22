@@ -198,10 +198,20 @@ class Embedder:
         mask = self._tier0_mask
         tok_cache = self._tok_hash_cache
         gram_cache = self._gram4_cache
-        unigrams: dict[bytes, list[int | bool]] = {}
+        bigram_cache = getattr(self, "_bigram_cache", None)
+        if bigram_cache is None:
+            bigram_cache = {}
+            self._bigram_cache = bigram_cache
+        tok_get = tok_cache.get
+        gram_get = gram_cache.get
+        bg_get = bigram_cache.get
+        log = math.log
+
+        seen_counts: dict[bytes, int] = {}
+        seen_get = seen_counts.get
         prev_h = -1
         for tok in tokens:
-            cached_t = tok_cache.get(tok)
+            cached_t = tok_get(tok)
             if cached_t is None:
                 h_t = crc32(tok, 0x11111111)
                 hb_u = ((h_t ^ (h_t >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
@@ -213,31 +223,41 @@ class Embedder:
                     tok_cache[tok] = (h_t, u_idx, u_pos)
             else:
                 h_t, u_idx, u_pos = cached_t
-            entry = unigrams.get(tok)
-            if entry is None:
-                unigrams[tok] = [1, u_idx, u_pos]
+            prev_c = seen_get(tok)
+            if prev_c is None:
+                seen_counts[tok] = 1
+                acc[u_idx] += 1.5 if u_pos else -1.5
             else:
-                entry[0] += 1  # type: ignore[operator]
+                new_c = prev_c + 1
+                seen_counts[tok] = new_c
+                inc = 1.5 * (log(new_c) - log(prev_c))
+                acc[u_idx] += inc if u_pos else -inc
             if prev_h != -1:
-                hb = ((prev_h * 0x9E3779B1) ^ (h_t + 0x22222222)) & 0xFFFFFFFF
-                hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
-                hb ^= hb >> 13
-                hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
-                b_idx = hb & mask if mask is not None else hb % dim
-                acc[b_idx] += 1.2 if (hs & 0x80000000) == 0 else -1.2
+                bg_key = (prev_h << 32) | h_t
+                cached_bg = bg_get(bg_key)
+                if cached_bg is None:
+                    hb = ((prev_h * 0x9E3779B1) ^ (h_t + 0x22222222)) & 0xFFFFFFFF
+                    hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+                    hb ^= hb >> 13
+                    hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+                    b_idx = hb & mask if mask is not None else hb % dim
+                    b_delta = 1.2 if (hs & 0x80000000) == 0 else -1.2
+                    if len(bigram_cache) < 8192:
+                        bigram_cache[bg_key] = (b_idx, b_delta)
+                else:
+                    b_idx, b_delta = cached_bg
+                acc[b_idx] += b_delta
             prev_h = h_t
-
-        for count, u_idx, u_pos in unigrams.values():
-            weight = 1.5 if count == 1 else 1.5 * (1.0 + math.log(count))
-            acc[u_idx] += weight if u_pos else -weight
 
         n_bytes = len(raw_bytes)
         if n_bytes >= 4:
             stride = 2 if n_bytes <= 48 else (4 if n_bytes <= 384 else max(4, n_bytes // 96))
             for idx in range(0, n_bytes - 3, stride):
                 chunk = raw_bytes[idx : idx + 4]
-                cached_g = gram_cache.get(chunk)
-                if cached_g is None:
+                cached_g = gram_get(chunk)
+                if cached_g is not None:
+                    b_idx, delta = cached_g
+                else:
                     hb = crc32(chunk, 0x33333333)
                     hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
                     hb ^= hb >> 13
@@ -246,8 +266,6 @@ class Embedder:
                     delta = 0.6 if (hs & 0x80000000) == 0 else -0.6
                     if len(gram_cache) < 8192:
                         gram_cache[chunk] = (b_idx, delta)
-                else:
-                    b_idx, delta = cached_g
                 acc[b_idx] += delta
         elif raw_bytes:
             hb = _fmix32_bucket(crc32(raw_bytes, 0x33333333))

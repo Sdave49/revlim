@@ -214,9 +214,9 @@ def _extract_entities_set(text: str) -> set[str]:
         raw = match.group(0)
         if kind == "num":
             if "/" in raw:
-                add("frac:" + raw.replace(" ", ""))
+                add("frac:" + (raw.replace(" ", "") if " " in raw else raw))
             else:
-                add("num:" + raw.replace(",", ""))
+                add("num:" + (raw.replace(",", "") if "," in raw else raw))
         elif kind == "id":
             add("id:" + raw)
 
@@ -507,11 +507,19 @@ class LexicalAnalyzer:
         else:
             normalized = " ".join(lowered.split())
         if not normalized:
-            cur_grams: set[str] = set()
+            cur_grams: set[object] = set()
         elif len(normalized) < 4:
-            cur_grams = {normalized}
+            cur_grams = {(normalized,)}
         else:
-            cur_grams = {normalized[idx : idx + 4] for idx in range(len(normalized) - 3)}
+            cur_grams = set(
+                zip(
+                    normalized,
+                    normalized[1:],
+                    normalized[2:],
+                    normalized[3:],
+                    strict=False,
+                )
+            )
         cur_len = len(cur_grams)
         jaccard_max = 0.0
         if cur_len > 0:
