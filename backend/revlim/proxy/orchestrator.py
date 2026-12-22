@@ -11,7 +11,6 @@ import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
 
 import anyio
 import httpx
@@ -27,6 +26,7 @@ from revlim.proxy.capabilities import (
     classify_capability,
     detect_provider,
 )
+from revlim.proxy.providers import infer_upstream_base_url, join_provider_url
 from revlim.proxy.security import (
     UpstreamSecurityError,
     extract_caller_secrets,
@@ -71,11 +71,8 @@ async def _safe_close_response(resp: httpx.Response | None) -> None:
 
 
 def _join_chat_completions_url(base_url: str) -> str:
-    parts = urlsplit(base_url)
-    clean_path = parts.path.rstrip("/")
-    if not clean_path.endswith("/chat/completions"):
-        clean_path = f"{clean_path}/chat/completions" if clean_path else "/chat/completions"
-    return urlunsplit((parts.scheme, parts.netloc, clean_path, parts.query, ""))
+    """Join a validated base URL with chat/completions without double-/v1 bugs."""
+    return join_provider_url(base_url, "v1/chat/completions")
 
 
 def _build_synthetic_chunk_bytes(
@@ -272,11 +269,18 @@ class ProxyOrchestrator:
         *,
         payload: dict[str, Any],
         incoming_headers: Mapping[str, str],
+        upstream_override: str | None = None,
     ) -> JSONResponse | StreamingResponse:
         """Process /v1/chat/completions with pre-parsed JSON body."""
         request_id = f"req-{uuid.uuid4().hex[:16]}"
         extra_secrets = extract_caller_secrets(incoming_headers)
-        raw_upstream = incoming_headers.get("x-revlim-upstream", self.settings.upstream_base_url)
+        raw_upstream = infer_upstream_base_url(
+            headers=incoming_headers,
+            settings=self.settings,
+            model=str(payload.get("model") or ""),
+            path="/v1/chat/completions",
+            explicit_override=upstream_override,
+        )
 
         try:
             validated_base = validate_upstream_url(raw_upstream, self.settings)

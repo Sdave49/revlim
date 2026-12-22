@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import time
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
@@ -16,6 +17,7 @@ from starlette.types import Receive, Scope, Send
 
 from revlim.config import RevLimSettings, scrub_secrets
 from revlim.core import ProtocolKind, ReceiptSummary
+from revlim.proxy.providers import infer_upstream_base_url, join_provider_url
 from revlim.proxy.seatbelt import PreflightResult, SeatbeltPipeline
 from revlim.proxy.security import (
     UpstreamSecurityError,
@@ -24,6 +26,28 @@ from revlim.proxy.security import (
     validate_upstream_url,
 )
 from revlim.routing import AttemptResponse, FailoverTarget, MidStreamError
+
+_LOG = logging.getLogger(__name__)
+_STRIP_RESP_HEADERS: frozenset[str] = frozenset(
+    {
+        "content-encoding",
+        "content-length",
+        "transfer-encoding",
+        "connection",
+        "keep-alive",
+    }
+)
+_PASSTHROUGH_ERROR_HEADERS: tuple[str, ...] = (
+    "retry-after",
+    "x-ratelimit-limit-requests",
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens",
+    "x-ratelimit-remaining-tokens",
+    "x-ratelimit-reset-tokens",
+    "request-id",
+    "x-request-id",
+)
 
 VALID_RECEIPT_WINDOWS: tuple[str, ...] = (
     "1h",
@@ -419,31 +443,50 @@ def _resolve_protocol_base_url(
     protocol: ProtocolKind,
     settings: RevLimSettings,
     override_up: str,
+    *,
+    headers: Mapping[str, str] | None = None,
+    model: str = "",
 ) -> str:
-    if override_up:
-        return override_up
-    default_base = type(settings).model_fields["upstream_base_url"].default
-    if settings.upstream_base_url != default_base:
-        return settings.upstream_base_url
-    if protocol == ProtocolKind.ANTHROPIC_MESSAGES:
-        return "https://api.anthropic.com"
-    if protocol == ProtocolKind.OPENAI_RESPONSES:
-        return "https://api.openai.com/v1"
-    return settings.upstream_base_url
+    path = (
+        "/v1/messages"
+        if protocol == ProtocolKind.ANTHROPIC_MESSAGES
+        else "/v1/responses"
+    )
+    return infer_upstream_base_url(
+        headers=headers or {},
+        settings=settings,
+        model=model,
+        path=path,
+        explicit_override=override_up or None,
+    )
 
 
 def _join_protocol_url(base_url: str, protocol: ProtocolKind) -> str:
-    clean = base_url.strip().rstrip("/")
-    suffix = (
-        "/messages"
+    subpath = (
+        "v1/messages"
         if protocol == ProtocolKind.ANTHROPIC_MESSAGES
-        else "/responses"
+        else "v1/responses"
     )
-    if clean.endswith(suffix):
-        return clean
-    if clean.endswith("/v1"):
-        return f"{clean}{suffix}"
-    return f"{clean}/v1{suffix}"
+    return join_provider_url(base_url, subpath)
+
+
+def _copy_safe_response_headers(
+    upstream_headers: Mapping[str, str],
+    extra: Mapping[str, str] | None = None,
+    *,
+    only_passthrough_diag: bool = False,
+) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for k, v in upstream_headers.items():
+        kl = k.lower()
+        if kl in _STRIP_RESP_HEADERS:
+            continue
+        if only_passthrough_diag and kl not in _PASSTHROUGH_ERROR_HEADERS:
+            continue
+        out[k] = v
+    if extra:
+        out.update(extra)
+    return out
 
 
 def _build_upstream_headers(
@@ -451,14 +494,18 @@ def _build_upstream_headers(
     *,
     protocol: ProtocolKind,
     target_api_key: str | None = None,
+    streaming: bool = False,
 ) -> dict[str, str]:
     cleaned = strip_hop_by_hop_headers(dict(incoming))
     out: dict[str, str] = {}
     for k, v in cleaned.items():
-        if k.lower() in _STRIP_REQ_HEADERS:
+        kl = k.lower()
+        if kl in _STRIP_REQ_HEADERS or kl == "content-length":
             continue
         out[k] = v
     out["content-type"] = "application/json"
+    if streaming:
+        out["accept-encoding"] = "identity"
     if target_api_key:
         if protocol == ProtocolKind.ANTHROPIC_MESSAGES:
             out["x-api-key"] = target_api_key
@@ -476,17 +523,46 @@ async def handle_protocol_passthrough(
     settings: RevLimSettings,
     http_client: httpx.AsyncClient,
     seatbelt: SeatbeltPipeline,
+    raw_body: bytes | None = None,
+    upstream_override: str | None = None,
 ) -> Any:
-    """Handle /v1/messages and /v1/responses with Seatbelt & safe failover."""
-    preflight = seatbelt.preflight(
-        payload, path=path, headers=request.headers
-    )
+    """Handle /v1/messages & /v1/responses with fail-open Seatbelt and byte forwarding."""
+    preflight: PreflightResult | None = None
+    try:
+        preflight = seatbelt.preflight(
+            payload, path=path, headers=request.headers
+        )
+    except Exception as exc:
+        _LOG.warning(
+            "Seatbelt preflight fail-open on %s: %s",
+            path,
+            scrub_secrets(str(exc)),
+        )
+        return await handle_transparent_passthrough(
+            request=request,
+            subpath=path.lstrip("/"),
+            settings=settings,
+            http_client=http_client,
+            upstream_override=upstream_override,
+            raw_body=raw_body,
+            extra_response_headers={"X-RevLim-Fail-Open": "preflight"},
+        )
+
     if preflight.short_circuit:
         return short_circuit_response(preflight)
 
     env = preflight.envelope
-    override_up = request.headers.get("x-revlim-upstream", "").strip()
-    base_url = _resolve_protocol_base_url(env.protocol, settings, override_up)
+    override_up = (
+        upstream_override
+        or request.headers.get("x-revlim-upstream", "").strip()
+    )
+    base_url = _resolve_protocol_base_url(
+        env.protocol,
+        settings,
+        override_up,
+        headers=request.headers,
+        model=str(payload.get("model") or ""),
+    )
 
     try:
         validated_primary = validate_upstream_url(base_url, settings)
@@ -501,8 +577,15 @@ async def handle_protocol_passthrough(
     failover_used = False
     open_resp: httpx.Response | None = None
     selected_url = _join_protocol_url(validated_primary, env.protocol)
-    fwd_headers = _build_upstream_headers(request.headers, protocol=env.protocol)
+    fwd_headers = _build_upstream_headers(
+        request.headers, protocol=env.protocol, streaming=env.stream
+    )
     fwd_body = dict(preflight.forward_payload)
+    payload_unmodified = (
+        raw_body is not None
+        and (preflight.noise_result is None or preflight.noise_result.chars_saved == 0)
+        and preflight.forward_payload == payload
+    )
     t_start = time.perf_counter()
 
     if router is not None and not override_up:
@@ -568,9 +651,14 @@ async def handle_protocol_passthrough(
         open_resp = route_res.value
     else:
         try:
-            req = http_client.build_request(
-                "POST", selected_url, headers=fwd_headers, json=fwd_body
-            )
+            if payload_unmodified and raw_body is not None:
+                req = http_client.build_request(
+                    "POST", selected_url, headers=fwd_headers, content=raw_body
+                )
+            else:
+                req = http_client.build_request(
+                    "POST", selected_url, headers=fwd_headers, json=fwd_body
+                )
             open_resp = await http_client.send(req, stream=env.stream)
         except httpx.HTTPError as exc:
             safe_msg = sanitize_error_detail(str(exc), settings)
@@ -580,10 +668,14 @@ async def handle_protocol_passthrough(
                 headers=preflight.response_headers,
             )
 
-    resp_headers = {
-        **preflight.response_headers,
-        "X-RevLim-Failover": str(failover_used).lower(),
-    }
+    resp_headers = _copy_safe_response_headers(
+        open_resp.headers,
+        {
+            **preflight.response_headers,
+            "X-RevLim-Failover": str(failover_used).lower(),
+        },
+        only_passthrough_diag=True,
+    )
 
     if not env.stream:
         try:
@@ -615,13 +707,19 @@ async def handle_protocol_passthrough(
                         for b in content
                         if isinstance(b, dict) and b.get("type") == "text"
                     )
-            seatbelt.postflight(
-                preflight,
-                raw_usage=usage,
-                content_chars=c_chars,
-                generation_ms=(time.perf_counter() - t_start) * 1000.0,
-                failover_used=failover_used,
-            )
+            try:
+                seatbelt.postflight(
+                    preflight,
+                    raw_usage=usage,
+                    content_chars=c_chars,
+                    generation_ms=(time.perf_counter() - t_start) * 1000.0,
+                    failover_used=failover_used,
+                )
+            except Exception as pf_exc:
+                _LOG.warning(
+                    "Seatbelt postflight fail-open: %s",
+                    scrub_secrets(str(pf_exc)),
+                )
         return JSONResponse(
             status_code=open_resp.status_code,
             content=data,
@@ -644,34 +742,166 @@ async def handle_protocol_passthrough(
         )
 
     tap = _StreamUsageTap(env.protocol)
+    stream_resp_headers = {
+        **resp_headers,
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+    }
+    keepalive_s = float(getattr(settings, "sse_keepalive_interval_s", 15.0))
 
     async def _stream_body() -> AsyncIterator[bytes]:
+        aiter = open_resp.aiter_bytes().__aiter__()
+        pending: asyncio.Task[bytes] | None = None
         try:
-            async for chunk in open_resp.aiter_bytes():
+            while True:
+                if await request.is_disconnected():
+                    break
+                if pending is None:
+                    pending = asyncio.create_task(aiter.__anext__())
+                done, _ = await asyncio.wait({pending}, timeout=keepalive_s)
+                if not done:
+                    if await request.is_disconnected():
+                        break
+                    yield b": keepalive\n\n"
+                    continue
+                try:
+                    chunk = pending.result()
+                except StopAsyncIteration:
+                    pending = None
+                    break
+                pending = None
                 if not chunk:
                     continue
-                tap.feed_bytes(chunk)
+                try:
+                    tap.feed_bytes(chunk)
+                except Exception as tap_exc:
+                    _LOG.warning("Stream tap fail-open: %s", scrub_secrets(str(tap_exc)))
                 yield chunk
         except (httpx.HTTPError, asyncio.CancelledError) as exc:
             if isinstance(exc, httpx.HTTPError):
                 raise MidStreamError(scrub_secrets(str(exc))[:200]) from exc
             raise
         finally:
+            if pending is not None and not pending.done():
+                pending.cancel()
+                with contextlib.suppress(BaseException):
+                    await pending
             await open_resp.aclose()
             ttft_ms, gen_ms = tap.latency_ms()
-            seatbelt.postflight(
-                preflight,
-                raw_usage=tap.usage or None,
-                reasoning_chars=tap.reasoning_chars,
-                content_chars=tap.content_chars,
-                ttft_ms=ttft_ms,
-                generation_ms=gen_ms,
-                failover_used=failover_used,
-            )
+            try:
+                seatbelt.postflight(
+                    preflight,
+                    raw_usage=tap.usage or None,
+                    reasoning_chars=tap.reasoning_chars,
+                    content_chars=tap.content_chars,
+                    ttft_ms=ttft_ms,
+                    generation_ms=gen_ms,
+                    failover_used=failover_used,
+                )
+            except Exception as pf_exc:
+                _LOG.warning(
+                    "Seatbelt stream postflight fail-open: %s",
+                    scrub_secrets(str(pf_exc)),
+                )
 
     return StreamingResponse(
         _stream_body(),
         status_code=open_resp.status_code,
         media_type=open_resp.headers.get("content-type", "text/event-stream"),
+        headers=stream_resp_headers,
+    )
+
+
+async def handle_transparent_passthrough(
+    *,
+    request: Request,
+    subpath: str,
+    settings: RevLimSettings,
+    http_client: httpx.AsyncClient,
+    upstream_override: str | None = None,
+    raw_body: bytes | None = None,
+    extra_response_headers: Mapping[str, str] | None = None,
+) -> Any:
+    """Transparently proxy non-chat endpoints (/v1/models, /count_tokens, /embeddings, etc.)."""
+    base_url = infer_upstream_base_url(
+        headers=request.headers,
+        settings=settings,
+        path="/" + subpath.lstrip("/"),
+        explicit_override=upstream_override,
+    )
+    try:
+        validated_base = validate_upstream_url(base_url, settings)
+    except UpstreamSecurityError as exc:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": sanitize_error_detail(str(exc), settings)},
+            headers=dict(extra_response_headers or {}),
+        )
+
+    target_url = join_provider_url(validated_base, subpath)
+    if request.url.query:
+        target_url = f"{target_url}?{request.url.query}"
+
+    cleaned = strip_hop_by_hop_headers(dict(request.headers))
+    fwd_headers: dict[str, str] = {}
+    for k, v in cleaned.items():
+        kl = k.lower()
+        if kl in _STRIP_REQ_HEADERS or kl == "content-length":
+            continue
+        fwd_headers[k] = v
+
+    body = raw_body if raw_body is not None else await request.body()
+    try:
+        req = http_client.build_request(
+            request.method,
+            target_url,
+            headers=fwd_headers,
+            content=body if body else None,
+        )
+        upstream_resp = await http_client.send(req, stream=True)
+    except httpx.HTTPError as exc:
+        safe_msg = sanitize_error_detail(str(exc), settings)
+        return JSONResponse(
+            status_code=502,
+            content={"detail": f"Upstream connection error: {safe_msg}"},
+            headers=dict(extra_response_headers or {}),
+        )
+
+    content_type = upstream_resp.headers.get("content-type", "")
+    is_sse = "text/event-stream" in content_type.lower()
+    resp_headers = _copy_safe_response_headers(
+        upstream_resp.headers,
+        extra_response_headers,
+    )
+    if is_sse:
+        resp_headers["Cache-Control"] = "no-cache, no-transform"
+        resp_headers["X-Accel-Buffering"] = "no"
+
+        async def _stream_raw() -> AsyncIterator[bytes]:
+            try:
+                async for chunk in upstream_resp.aiter_bytes():
+                    if await request.is_disconnected():
+                        break
+                    if chunk:
+                        yield chunk
+            finally:
+                await upstream_resp.aclose()
+
+        return StreamingResponse(
+            _stream_raw(),
+            status_code=upstream_resp.status_code,
+            media_type=content_type or "text/event-stream",
+            headers=resp_headers,
+        )
+
+    try:
+        resp_bytes = await upstream_resp.aread()
+    finally:
+        await upstream_resp.aclose()
+
+    return Response(
+        content=resp_bytes,
+        status_code=upstream_resp.status_code,
+        media_type=content_type or None,
         headers=resp_headers,
     )

@@ -21,6 +21,16 @@ DEFAULT_ALLOWED_UPSTREAM_HOSTS: tuple[str, ...] = (
     "openrouter.ai",
     "api.openai.com",
     "api.anthropic.com",
+    "generativelanguage.googleapis.com",
+    "api.groq.com",
+    "api.deepseek.com",
+    "api.mistral.ai",
+    "api.x.ai",
+    "api.together.xyz",
+    "api.together.ai",
+    "api.moonshot.ai",
+    "api.fireworks.ai",
+    "api.perplexity.ai",
     "localhost",
     "127.0.0.1",
     "::1",
@@ -36,20 +46,38 @@ DEFAULT_CORS_ALLOWED_ORIGINS: tuple[str, ...] = (
 DEFAULT_CORS_ORIGIN_REGEX = r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?$"
 
 SENSITIVE_HEADERS: frozenset[str] = frozenset(
-    {"authorization", "x-api-key", "cookie", "proxy-authorization", "x-revlim-token"}
+    {
+        "authorization",
+        "x-api-key",
+        "x-goog-api-key",
+        "cookie",
+        "proxy-authorization",
+        "x-revlim-token",
+    }
 )
 SENSITIVE_ENV_VARS: tuple[str, ...] = (
     "OPENROUTER_API_KEY",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GROQ_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "MISTRAL_API_KEY",
+    "XAI_API_KEY",
+    "TOGETHER_API_KEY",
     "REVLIM_SESSION_TOKEN",
 )
 
 _OPENROUTER_KEY_RE = re.compile(r"sk-or-v1-[A-Za-z0-9._-]+")
 _GENERIC_SK_KEY_RE = re.compile(r"\bsk-[A-Za-z0-9._-]{12,}")
+_GEMINI_KEY_RE = re.compile(r"\bAIza[0-9A-Za-z_-]{20,}")
+_GROQ_KEY_RE = re.compile(r"\bgsk_[A-Za-z0-9]{16,}")
+_XAI_KEY_RE = re.compile(r"\bxai-[A-Za-z0-9_-]{16,}")
+_PPLX_KEY_RE = re.compile(r"\bpplx-[A-Za-z0-9_-]{16,}")
 _BEARER_TOKEN_RE = re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9._~+/-]+=*")
 _HEADER_SECRET_RE = re.compile(
-    r"(?im)\b(Authorization|x-api-key|Cookie|Proxy-Authorization|x-revlim-token)\s*([:=])\s*([^\r\n]+)"
+    r"(?im)\b(Authorization|x-api-key|x-goog-api-key|Cookie|Proxy-Authorization|x-revlim-token)\s*([:=])\s*([^\r\n]+)"
 )
 _QUERY_TOKEN_RE = re.compile(
     r"(?i)([?&](?:token|api_key|key|access_token|session_token)=)([^&\s\"'#]+)"
@@ -84,6 +112,10 @@ def scrub_secrets(
     """Redact API keys, bearer tokens, query tokens, sensitive headers, and env secrets."""
     redacted = _OPENROUTER_KEY_RE.sub("[REDACTED_OPENROUTER_KEY]", text)
     redacted = _GENERIC_SK_KEY_RE.sub("[REDACTED_API_KEY]", redacted)
+    redacted = _GEMINI_KEY_RE.sub("[REDACTED_GEMINI_KEY]", redacted)
+    redacted = _GROQ_KEY_RE.sub("[REDACTED_GROQ_KEY]", redacted)
+    redacted = _XAI_KEY_RE.sub("[REDACTED_XAI_KEY]", redacted)
+    redacted = _PPLX_KEY_RE.sub("[REDACTED_PPLX_KEY]", redacted)
     redacted = _BEARER_TOKEN_RE.sub(r"\1[REDACTED]", redacted)
     redacted = _HEADER_SECRET_RE.sub(r"\1\2 [REDACTED]", redacted)
     redacted = _QUERY_TOKEN_RE.sub(r"\1[REDACTED]", redacted)
@@ -130,13 +162,15 @@ class RevLimSettings(BaseSettings):
     mode: Literal["observe", "active"] = "active"
     upstream_base_url: str = DEFAULT_UPSTREAM_BASE_URL
     allowed_upstream_hosts: tuple[str, ...] = DEFAULT_ALLOWED_UPSTREAM_HOSTS
+    extra_upstream_hosts: tuple[str, ...] = ()
     allow_insecure_http_non_loopback: bool = False
-    max_request_body_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    max_request_body_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
     cors_allowed_origins: tuple[str, ...] = DEFAULT_CORS_ALLOWED_ORIGINS
     cors_origin_regex: str = DEFAULT_CORS_ORIGIN_REGEX
     upstream_connect_timeout_s: float = Field(default=10.0, gt=0.0)
-    upstream_read_timeout_s: float = Field(default=45.0, gt=0.0)
+    upstream_read_timeout_s: float = Field(default=300.0, gt=0.0)
     upstream_write_timeout_s: float = Field(default=10.0, gt=0.0)
+    sse_keepalive_interval_s: float = Field(default=15.0, gt=0.0)
     call2_max_retries: int = Field(default=2, ge=0, le=5)
     call2_retry_backoff_s: float = Field(default=0.25, ge=0.0)
     call2_max_reasoning_chars: int = Field(default=4000, ge=200)
@@ -146,6 +180,17 @@ class RevLimSettings(BaseSettings):
     trace_max_items: int = Field(default=100, ge=1)
     trace_max_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
     trace_dir: Path = Path("traces")
+
+    @field_validator("extra_upstream_hosts", mode="before")
+    @classmethod
+    def _parse_extra_hosts(cls, value: object) -> tuple[str, ...]:
+        if value is None or value == "":
+            return ()
+        if isinstance(value, str):
+            return tuple(h.strip() for h in value.split(",") if h.strip())
+        if isinstance(value, (list, tuple, set)):
+            return tuple(str(h).strip() for h in value if str(h).strip())
+        return ()
 
     @field_validator("host")
     @classmethod

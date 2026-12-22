@@ -44,7 +44,7 @@ def test_packaging_and_runtime_invariants() -> None:
     pyproject_text = PYPROJECT_PATH.read_text(encoding="utf-8")
     pyproject = tomllib.loads(pyproject_text)
 
-    assert pyproject["project"]["requires-python"] == ">=3.13,<3.14"
+    assert pyproject["project"]["requires-python"] == ">=3.12"
     assert pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == [
         "backend/revlim"
     ]

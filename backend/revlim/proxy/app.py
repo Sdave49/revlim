@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
@@ -18,6 +19,7 @@ from revlim.config import RevLimSettings, get_settings, scrub_secrets
 from revlim.detector import DetectorConfig, Embedder, RevLimDetector
 from revlim.proxy.capabilities import CapabilityMode, classify_capability, detect_provider
 from revlim.proxy.orchestrator import ProxyOrchestrator
+from revlim.proxy.providers import resolve_provider_prefix
 from revlim.proxy.seatbelt import (
     SeatbeltConfig,
     SeatbeltPipeline,
@@ -26,7 +28,7 @@ from revlim.proxy.seatbelt import (
 from revlim.proxy.seatbelt_routes import (
     VALID_RECEIPT_WINDOWS,
     handle_protocol_passthrough,
-    parse_json_object,
+    handle_transparent_passthrough,
     serialize_receipt_summary,
     short_circuit_response,
     wrap_chat_response_with_seatbelt,
@@ -225,10 +227,11 @@ def create_app(
             }
         )
 
-    @app.post("/v1/chat/completions")
-    async def chat_completions(request: Request) -> Any:
-        # Parse inbound JSON body BEFORE creating StreamingResponse so 400/413 never hit
-        # a started response.
+    _app_log = logging.getLogger(__name__)
+
+    async def _dispatch_chat(
+        request: Request, *, upstream_override: str | None = None
+    ) -> Any:
         raw_body = await request.body()
         if not raw_body:
             raise HTTPException(status_code=400, detail="Request body must not be empty")
@@ -240,19 +243,63 @@ def create_app(
             raise HTTPException(status_code=400, detail="Request body must be a JSON object")
 
         seatbelt: SeatbeltPipeline = request.app.state.seatbelt
-        preflight = seatbelt.preflight(
-            payload, path="/v1/chat/completions", headers=request.headers
-        )
+        orchestrator: ProxyOrchestrator = request.app.state.orchestrator
+        try:
+            preflight = seatbelt.preflight(
+                payload, path="/v1/chat/completions", headers=request.headers
+            )
+        except Exception as exc:
+            _app_log.warning("Seatbelt chat preflight fail-open: %s", type(exc).__name__)
+            resp = await orchestrator.handle_chat_completions(
+                payload=payload,
+                incoming_headers=request.headers,
+                upstream_override=upstream_override,
+            )
+            resp.headers["X-RevLim-Fail-Open"] = "preflight"
+            return resp
+
         if preflight.short_circuit:
             return short_circuit_response(preflight)
-        orchestrator: ProxyOrchestrator = request.app.state.orchestrator
         response = await orchestrator.handle_chat_completions(
             payload=preflight.forward_payload,
             incoming_headers=request.headers,
+            upstream_override=upstream_override,
         )
         return wrap_chat_response_with_seatbelt(
             response, seatbelt=seatbelt, preflight=preflight
         )
+
+    async def _dispatch_protocol(
+        request: Request,
+        *,
+        path: str,
+        upstream_override: str | None = None,
+    ) -> Any:
+        raw_body = await request.body()
+        if not raw_body:
+            raise HTTPException(status_code=400, detail="Request body must not be empty")
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON request body") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Request body must be a JSON object")
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        http_client: httpx.AsyncClient = request.app.state.http_client
+        return await handle_protocol_passthrough(
+            request=request,
+            payload=payload,
+            path=path,
+            settings=cfg,
+            http_client=http_client,
+            seatbelt=seatbelt,
+            raw_body=raw_body,
+            upstream_override=upstream_override,
+        )
+
+    @app.post("/v1/chat/completions")
+    async def chat_completions(request: Request) -> Any:
+        return await _dispatch_chat(request)
 
     def _check_control_auth(request: Request) -> JSONResponse | None:
         if "origin" in request.headers:
@@ -318,30 +365,40 @@ def create_app(
 
     @app.post("/v1/messages")
     async def anthropic_messages(request: Request) -> Any:
-        payload = await parse_json_object(request)
-        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
-        http_client: httpx.AsyncClient = request.app.state.http_client
-        return await handle_protocol_passthrough(
-            request=request,
-            payload=payload,
-            path="/v1/messages",
-            settings=cfg,
-            http_client=http_client,
-            seatbelt=seatbelt,
-        )
+        return await _dispatch_protocol(request, path="/v1/messages")
 
     @app.post("/v1/responses")
     async def openai_responses(request: Request) -> Any:
-        payload = await parse_json_object(request)
-        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
-        http_client: httpx.AsyncClient = request.app.state.http_client
-        return await handle_protocol_passthrough(
-            request=request,
-            payload=payload,
+        return await _dispatch_protocol(request, path="/v1/responses")
+
+    # Universal provider-prefix inference routes (e.g. /gemini/v1/chat/completions)
+    def _require_provider(provider: str) -> str:
+        spec = resolve_provider_prefix(provider)
+        if spec is None:
+            raise HTTPException(status_code=404, detail="Not Found")
+        return spec.api_root
+
+    @app.post("/{provider}/v1/chat/completions")
+    @app.post("/{provider}/chat/completions")
+    async def provider_chat_completions(provider: str, request: Request) -> Any:
+        return await _dispatch_chat(request, upstream_override=_require_provider(provider))
+
+    @app.post("/{provider}/v1/messages")
+    @app.post("/{provider}/messages")
+    async def provider_anthropic_messages(provider: str, request: Request) -> Any:
+        return await _dispatch_protocol(
+            request,
+            path="/v1/messages",
+            upstream_override=_require_provider(provider),
+        )
+
+    @app.post("/{provider}/v1/responses")
+    @app.post("/{provider}/responses")
+    async def provider_openai_responses(provider: str, request: Request) -> Any:
+        return await _dispatch_protocol(
+            request,
             path="/v1/responses",
-            settings=cfg,
-            http_client=http_client,
-            seatbelt=seatbelt,
+            upstream_override=_require_provider(provider),
         )
 
     @app.websocket("/ws/telemetry")
@@ -396,5 +453,49 @@ def create_app(
                     with contextlib.suppress(BaseException):
                         await task
             telemetry_hub.unsubscribe(queue)
+
+    # Transparent passthrough for non-chat endpoints (/v1/models, /count_tokens, /embeddings)
+    @app.api_route(
+        "/v1/{subpath:path}",
+        methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"],
+    )
+    async def v1_transparent_passthrough(subpath: str, request: Request) -> Any:
+        clean = subpath.strip("/")
+        if clean in ("chat/completions", "messages", "responses"):
+            raise HTTPException(status_code=405, detail="Method Not Allowed")
+        http_client: httpx.AsyncClient = request.app.state.http_client
+        return await handle_transparent_passthrough(
+            request=request,
+            subpath=f"v1/{clean}",
+            settings=cfg,
+            http_client=http_client,
+        )
+
+    @app.api_route(
+        "/{provider}/{subpath:path}",
+        methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"],
+    )
+    async def provider_transparent_passthrough(
+        provider: str, subpath: str, request: Request
+    ) -> Any:
+        api_root = _require_provider(provider)
+        clean = subpath.strip("/")
+        if clean in (
+            "chat/completions",
+            "v1/chat/completions",
+            "messages",
+            "v1/messages",
+            "responses",
+            "v1/responses",
+        ):
+            raise HTTPException(status_code=405, detail="Method Not Allowed")
+        http_client: httpx.AsyncClient = request.app.state.http_client
+        return await handle_transparent_passthrough(
+            request=request,
+            subpath=clean,
+            settings=cfg,
+            http_client=http_client,
+            upstream_override=api_root,
+        )
 
     return app

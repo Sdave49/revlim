@@ -362,7 +362,9 @@ def validate_upstream_url(raw_url: str, settings: RevLimSettings) -> str:
         _validate_ip_address(ip_obj)
 
     allowlist = {
-        _normalize_allowlist_entry(h) for h in settings.allowed_upstream_hosts if h.strip()
+        _normalize_allowlist_entry(h)
+        for h in (*settings.allowed_upstream_hosts, *settings.extra_upstream_hosts)
+        if h.strip()
     }
     if normalized_host not in allowlist:
         raise UpstreamSecurityError(
