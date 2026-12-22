@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
 import time
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -226,6 +228,32 @@ def fingerprint_error(text: str) -> str:
     ).hexdigest()[:16]
 
 
+_ERR_CACHE_LOCK = threading.Lock()
+_ERR_META_CACHE: OrderedDict[str, tuple[bool, str, int | None]] = OrderedDict()
+_ERR_CACHE_MAX = 512
+
+
+def _resolve_result_error_meta(
+    res: ToolResultEvent,
+) -> tuple[bool, str, int | None]:
+    """Cache normalized error metadata by content SHA-256 for replayed logs."""
+    key = f"{res.content_sha256}:{int(bool(res.is_error))}"
+    with _ERR_CACHE_LOCK:
+        hit = _ERR_META_CACHE.get(key)
+        if hit is not None:
+            _ERR_META_CACHE.move_to_end(key)
+            return hit
+    fail_cnt = extract_failure_count(res.content_text)
+    is_err = bool(res.is_error) or (fail_cnt is not None and fail_cnt > 0)
+    err_fp = fingerprint_error(res.content_text) if is_err else ""
+    val = (is_err, err_fp, fail_cnt)
+    with _ERR_CACHE_LOCK:
+        _ERR_META_CACHE[key] = val
+        while len(_ERR_META_CACHE) > _ERR_CACHE_MAX:
+            _ERR_META_CACHE.popitem(last=False)
+    return val
+
+
 def _pair_envelope_steps(
     envelope: NormalizedRequestEnvelope,
 ) -> list[ToolStepRecord]:
@@ -253,11 +281,10 @@ def _pair_envelope_steps(
         target = _normalize_target(call.target)
         is_mut, is_read = _classify_tool_role(tname)
         has_res = res is not None
-        fail_cnt = extract_failure_count(res.content_text) if res else None
-        is_err = (bool(res.is_error) if res is not None else False) or (
-            fail_cnt is not None and fail_cnt > 0
-        )
-        err_fp = fingerprint_error(res.content_text) if is_err and res else ""
+        if res is not None:
+            is_err, err_fp, fail_cnt = _resolve_result_error_meta(res)
+        else:
+            is_err, err_fp, fail_cnt = False, "", None
         res_sha = res.content_sha256[:12] if res is not None else "pending"
         ev_key = (
             f"id:{call.call_id}:{res_sha}"
