@@ -353,6 +353,64 @@ def _build_parser() -> argparse.ArgumentParser:
     bench_parser.add_argument(
         "--json", action="store_true", help="Output summary or verification report as JSON"
     )
+    init_parser = subparsers.add_parser(
+        "init", help="Safely wire local coding agents to RevLim with backups"
+    )
+    init_parser.add_argument(
+        "--proxy-url",
+        default=f"http://{DEFAULT_HOST}:{DEFAULT_PORT}",
+        help=f"Local proxy URL (default http://{DEFAULT_HOST}:{DEFAULT_PORT})",
+    )
+    init_parser.add_argument(
+        "--tools",
+        nargs="+",
+        choices=("claude_code", "opencode", "aider", "codex"),
+        default=None,
+        help="Subset of tools to configure (default: all supported)",
+    )
+    init_parser.add_argument(
+        "--home-dir",
+        default=None,
+        help="Override home directory (useful for staging/testing)",
+    )
+    init_mode = init_parser.add_mutually_exclusive_group()
+    init_mode.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write updates atomically after creating .revlim.bak backups",
+    )
+    init_mode.add_argument(
+        "--rollback",
+        action="store_true",
+        help="Restore original config files from .revlim.bak backups",
+    )
+    init_parser.add_argument(
+        "--json", action="store_true", help="Output init result as JSON"
+    )
+
+    receipt_parser = subparsers.add_parser(
+        "receipt", help="Print the local RevLim v2.0 Savings Receipt"
+    )
+    receipt_parser.add_argument(
+        "--window",
+        choices=("1h", "today", "24h", "7d", "30d", "all_time"),
+        default="today",
+        help="Receipt aggregation window (default: today)",
+    )
+    receipt_parser.add_argument(
+        "--db-path",
+        default=None,
+        help="Path to SQLite receipt ledger (default: ~/.revlim/receipts.sqlite3)",
+    )
+    receipt_parser.add_argument(
+        "--session-id",
+        default=None,
+        help="Optional session filter",
+    )
+    receipt_parser.add_argument(
+        "--json", action="store_true", help="Output receipt summary as JSON"
+    )
+
     return parser
 
 
@@ -597,6 +655,119 @@ def run_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_init(args: argparse.Namespace) -> int:
+    """Execute `revlim init` (dry-run by default, --apply, or --rollback)."""
+    from revlim.cli_init import apply_init, format_init_preview, rollback_init
+
+    home_dir = Path(args.home_dir) if args.home_dir else None
+    try:
+        if args.rollback:
+            rb = rollback_init(tools=args.tools, home_dir=home_dir)
+            if args.json:
+                out = json.dumps(
+                    {
+                        "action": "rollback",
+                        "restored_files": list(rb.restored_files),
+                        "removed_files": list(rb.removed_files),
+                        "skipped_files": list(rb.skipped_files),
+                        "manifest_path": rb.manifest_path,
+                    },
+                    indent=2,
+                )
+            else:
+                out = (
+                    f"Rollback complete: restored={len(rb.restored_files)} "
+                    f"removed={len(rb.removed_files)} "
+                    f"skipped={len(rb.skipped_files)}"
+                )
+            sys.stdout.write(out + "\n")
+            return 0
+
+        res = apply_init(
+            proxy_url=args.proxy_url,
+            tools=args.tools,
+            home_dir=home_dir,
+            dry_run=not bool(args.apply),
+        )
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        sys.stderr.write(scrub_secrets(str(exc)) + "\n")
+        return 1
+
+    if args.json:
+        out = json.dumps(
+            {
+                "dry_run": res.dry_run,
+                "proxy_url": res.proxy_url,
+                "applied_tools": list(res.applied_tools),
+                "backup_paths": list(res.backup_paths),
+                "manifest_path": res.manifest_path,
+                "items": [
+                    {
+                        "tool": i.tool,
+                        "config_path": i.config_path,
+                        "existed": i.existed,
+                        "already_configured": i.already_configured,
+                        "changed": i.changed,
+                        "error": i.error,
+                    }
+                    for i in res.items
+                ],
+            },
+            indent=2,
+        )
+    else:
+        out = format_init_preview(res)
+    sys.stdout.write(out + "\n")
+    return 0
+
+
+def run_receipt(args: argparse.Namespace) -> int:
+    """Execute `revlim receipt` against the local SQLite WAL ledger."""
+    from dataclasses import asdict
+
+    from revlim.core.receipts import ReceiptLedger, format_cli_receipt
+    from revlim.proxy.seatbelt import _WINDOW_MS
+
+    env_db = os.environ.get("REVLIM_SEATBELT_DB_PATH", "").strip()
+    if args.db_path:
+        db_path = Path(args.db_path)
+    elif env_db:
+        db_path = Path(env_db)
+    else:
+        db_path = Path.home() / ".revlim" / "receipts.sqlite3"
+    if not db_path.exists():
+        msg = (
+            f"No receipt ledger found at {db_path}. "
+            "Start with REVLIM_SEATBELT_DB_PATH set to persist receipts."
+        )
+        if args.json:
+            sys.stdout.write(
+                json.dumps({"window_label": args.window, "requests_total": 0})
+                + "\n"
+            )
+        else:
+            sys.stdout.write(msg + "\n")
+        return 0
+
+    span_ms = _WINDOW_MS.get(args.window)
+    since_ms = (
+        int(datetime.now(UTC).timestamp() * 1000) - span_ms
+        if span_ms is not None
+        else None
+    )
+    with ReceiptLedger(db_path) as ledger:
+        summary = ledger.summarize(
+            since_ms=since_ms,
+            session_id=args.session_id,
+            window_label=args.window,
+        )
+    if args.json:
+        sys.stdout.write(json.dumps(asdict(summary), indent=2) + "\n")
+    else:
+        sys.stdout.write(format_cli_receipt(summary) + "\n")
+    return 0
+
+
 def _configure_stdio_utf8() -> None:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -616,6 +787,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_serve(args)
     if args.command == "bench":
         return run_bench(args)
+    if args.command == "init":
+        return run_init(args)
+    if args.command == "receipt":
+        return run_receipt(args)
     parser.print_help()
     return 2
 

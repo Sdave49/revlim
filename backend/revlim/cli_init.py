@@ -181,7 +181,7 @@ def _render_codex_update(old_text: str, proxy_url: str) -> str:
 
 
 def plan_init(
-    proxy_url: str = "http://127.0.0.1:8000",
+    proxy_url: str = "http://127.0.0.1:18789",
     *,
     tools: list[str] | tuple[str, ...] | None = None,
     home_dir: str | Path | None = None,
@@ -257,7 +257,7 @@ def _load_manifest(manifest_path: Path) -> dict[str, Any]:
 
 
 def apply_init(
-    proxy_url: str = "http://127.0.0.1:8000",
+    proxy_url: str = "http://127.0.0.1:18789",
     *,
     tools: list[str] | tuple[str, ...] | None = None,
     home_dir: str | Path | None = None,

@@ -18,6 +18,19 @@ from revlim.config import RevLimSettings, get_settings, scrub_secrets
 from revlim.detector import DetectorConfig, Embedder, RevLimDetector
 from revlim.proxy.capabilities import CapabilityMode, classify_capability, detect_provider
 from revlim.proxy.orchestrator import ProxyOrchestrator
+from revlim.proxy.seatbelt import (
+    SeatbeltConfig,
+    SeatbeltPipeline,
+    seatbelt_config_from_env,
+)
+from revlim.proxy.seatbelt_routes import (
+    VALID_RECEIPT_WINDOWS,
+    handle_protocol_passthrough,
+    parse_json_object,
+    serialize_receipt_summary,
+    short_circuit_response,
+    wrap_chat_response_with_seatbelt,
+)
 from revlim.proxy.security import (
     LoopbackHostMiddleware,
     MaxBodySizeMiddleware,
@@ -35,6 +48,7 @@ from revlim.proxy.telemetry import (
     TraceStore,
     build_session_status_envelope,
 )
+from revlim.routing import FailoverRouter
 
 
 def create_app(
@@ -42,6 +56,8 @@ def create_app(
     *,
     upstream_transport: httpx.AsyncBaseTransport | None = None,
     detector_factory: Callable[[DetectorConfig, Embedder], RevLimDetector] | None = None,
+    seatbelt_config: SeatbeltConfig | None = None,
+    failover_router: FailoverRouter | None = None,
 ) -> FastAPI:
     """Create configured pure-ASGI FastAPI proxy application."""
     cfg = settings or get_settings()
@@ -87,6 +103,15 @@ def create_app(
         app.state.telemetry_hub = telemetry_hub
         app.state.trace_store = trace_store
         app.state.orchestrator = orchestrator
+        sb_cfg = (
+            seatbelt_config
+            if seatbelt_config is not None
+            else seatbelt_config_from_env()
+        )
+        seatbelt = SeatbeltPipeline(
+            sb_cfg, failover_router=failover_router
+        )
+        app.state.seatbelt = seatbelt
 
         telemetry_hub.emit(
             build_session_status_envelope(
@@ -104,6 +129,7 @@ def create_app(
             yield
         finally:
             await http_client.aclose()
+            seatbelt.close()
 
     app = FastAPI(
         title="RevLim Local Proxy",
@@ -128,6 +154,8 @@ def create_app(
             "X-RevLim-Upstream",
             "X-RevLim-Mode",
             "X-RevLim-Provider",
+            "X-RevLim-Session",
+            "X-Api-Key",
         ],
     )
     app.add_middleware(LoopbackHostMiddleware, allowed_hosts=cfg.allowed_hosts)
@@ -147,6 +175,8 @@ def create_app(
                 "active_requests": orchestrator.active_requests,
                 "trace_count": len(trace_store),
                 "schema_version": SCHEMA_VERSION,
+                "seatbelt_enabled": True,
+                "seatbelt_mode": request.app.state.seatbelt.config.default_mode,
             }
         )
 
@@ -209,10 +239,109 @@ def create_app(
         if not isinstance(payload, dict):
             raise HTTPException(status_code=400, detail="Request body must be a JSON object")
 
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        preflight = seatbelt.preflight(
+            payload, path="/v1/chat/completions", headers=request.headers
+        )
+        if preflight.short_circuit:
+            return short_circuit_response(preflight)
         orchestrator: ProxyOrchestrator = request.app.state.orchestrator
-        return await orchestrator.handle_chat_completions(
-            payload=payload,
+        response = await orchestrator.handle_chat_completions(
+            payload=preflight.forward_payload,
             incoming_headers=request.headers,
+        )
+        return wrap_chat_response_with_seatbelt(
+            response, seatbelt=seatbelt, preflight=preflight
+        )
+
+    def _check_control_auth(request: Request) -> JSONResponse | None:
+        if "origin" in request.headers:
+            origin = request.headers.get("origin")
+            if not is_allowed_localhost_origin(origin):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Origin not allowed"}
+                )
+        token = extract_session_token(
+            query_params=request.query_params, headers=request.headers
+        )
+        if not verify_token(token, cfg.session_token):
+            return JSONResponse(
+                status_code=401, content={"detail": "Unauthorized"}
+            )
+        return None
+
+    @app.get("/api/v2/seatbelt/status")
+    async def seatbelt_status(request: Request) -> JSONResponse:
+        denied = _check_control_auth(request)
+        if denied is not None:
+            return denied
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        return JSONResponse(content=seatbelt.status_snapshot())
+
+    @app.get("/api/v2/receipt")
+    async def seatbelt_receipt(
+        request: Request,
+        window: str = Query(default="today"),
+        session_id: str | None = Query(default=None),
+    ) -> JSONResponse:
+        denied = _check_control_auth(request)
+        if denied is not None:
+            return denied
+        if window not in VALID_RECEIPT_WINDOWS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid window; expected one of {VALID_RECEIPT_WINDOWS}",
+            )
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        summary = seatbelt.receipt_summary(window=window, session_id=session_id)
+        return JSONResponse(
+            content={
+                **serialize_receipt_summary(summary),
+                "formatted": seatbelt.format_receipt(
+                    window=window, session_id=session_id
+                ),
+            }
+        )
+
+    @app.get("/api/v2/receipt/recent")
+    async def seatbelt_receipt_recent(
+        request: Request,
+        limit: int = Query(default=25, ge=1, le=200),
+        session_id: str | None = Query(default=None),
+    ) -> JSONResponse:
+        denied = _check_control_auth(request)
+        if denied is not None:
+            return denied
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        rows = seatbelt.ledger.recent(limit=limit, session_id=session_id)
+        return JSONResponse(content={"count": len(rows), "events": rows})
+
+    @app.post("/v1/messages")
+    async def anthropic_messages(request: Request) -> Any:
+        payload = await parse_json_object(request)
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        http_client: httpx.AsyncClient = request.app.state.http_client
+        return await handle_protocol_passthrough(
+            request=request,
+            payload=payload,
+            path="/v1/messages",
+            settings=cfg,
+            http_client=http_client,
+            seatbelt=seatbelt,
+        )
+
+    @app.post("/v1/responses")
+    async def openai_responses(request: Request) -> Any:
+        payload = await parse_json_object(request)
+        seatbelt: SeatbeltPipeline = request.app.state.seatbelt
+        http_client: httpx.AsyncClient = request.app.state.http_client
+        return await handle_protocol_passthrough(
+            request=request,
+            payload=payload,
+            path="/v1/responses",
+            settings=cfg,
+            http_client=http_client,
+            seatbelt=seatbelt,
         )
 
     @app.websocket("/ws/telemetry")

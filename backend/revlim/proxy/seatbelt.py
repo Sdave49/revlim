@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -665,3 +666,34 @@ class SeatbeltPipeline:
             "supervisor": sup_stats,
             "failover_targets": failover_stats,
         }
+
+
+def _parse_opt_env_float(name: str) -> float | None:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    val = float(raw)
+    if not math.isfinite(val) or val < 0:
+        raise ValueError(f"{name} must be finite and >= 0, got {raw!r}")
+    return val
+
+
+def seatbelt_config_from_env() -> SeatbeltConfig:
+    """Build SeatbeltConfig from REVLIM_SEATBELT_* env vars (shadow default)."""
+    mode_raw = os.environ.get("REVLIM_SEATBELT_MODE", "shadow").strip().lower()
+    mode = "active" if mode_raw == "active" else "shadow"
+    db_raw = os.environ.get("REVLIM_SEATBELT_DB_PATH", "").strip()
+    db_path: str | Path = db_raw if db_raw else ":memory:"
+    spill_raw = os.environ.get("REVLIM_SEATBELT_SPILL_DIR", "").strip()
+    spill_dir: str | Path | None = spill_raw if spill_raw else None
+    spend = SpendConfig(
+        session_cap_usd=_parse_opt_env_float("REVLIM_SEATBELT_SESSION_CAP_USD"),
+        hourly_cap_usd=_parse_opt_env_float("REVLIM_SEATBELT_HOURLY_CAP_USD"),
+        daily_cap_usd=_parse_opt_env_float("REVLIM_SEATBELT_DAILY_CAP_USD"),
+    )
+    return SeatbeltConfig(
+        default_mode=mode,
+        db_path=db_path,
+        spill_dir=spill_dir,
+        spend=spend,
+    )

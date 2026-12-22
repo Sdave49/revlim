@@ -2,6 +2,8 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import {
   LiveTelemetryClient,
   type LiveConnectionState,
+  type LiveSeatbeltStatus,
+  fetchLiveSeatbeltStatus,
   probeLiveCapabilities,
 } from "../lib/liveClient";
 import { scrubErrorText, validateLoopbackProxyUrl } from "../lib/security";
@@ -14,6 +16,7 @@ import { ControlRoomHeader } from "./ControlRoomHeader";
 import { KpiStrip } from "./KpiStrip";
 import { LiveConnectionPanel } from "./LiveConnectionPanel";
 import { RequestSwitcher } from "./RequestSwitcher";
+import { SavingsReceiptCard } from "./SavingsReceiptCard";
 import { TelemetryInspector } from "./TelemetryInspector";
 import { TrajectoryCanvas } from "./TrajectoryCanvas";
 import { VisualizationErrorBoundary } from "./VisualizationErrorBoundary";
@@ -32,6 +35,7 @@ export function LiveWorkspace() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [healthStatus, setHealthStatus] = useState<LiveHealthStatus | null>(null);
   const [selectedStepIndex, setSelectedStepIndex] = useState<number | null>(null);
+  const [seatbeltStatus, setSeatbeltStatus] = useState<LiveSeatbeltStatus | null>(null);
 
   const [store, dispatch] = useReducer(telemetryReducer, undefined, () =>
     createInitialTelemetryState(null),
@@ -79,6 +83,39 @@ export function LiveWorkspace() {
       client.dispose();
     };
   }, [activeSession]);
+
+  useEffect(() => {
+    if (!activeSession || connectionState !== "connected") {
+      if (!activeSession || connectionState === "auth_error") {
+        setSeatbeltStatus(null);
+      }
+      return;
+    }
+    let disposed = false;
+    const controller = new AbortController();
+    const poll = () => {
+      fetchLiveSeatbeltStatus(
+        activeSession.proxyUrl,
+        activeSession.token,
+        controller.signal,
+      )
+        .then((next) => {
+          if (!disposed) {
+            setSeatbeltStatus(next);
+          }
+        })
+        .catch(() => {
+          // Non-fatal: keep HUD responsive if v2 status poll momentarily fails.
+        });
+    };
+    poll();
+    const timerId = globalThis.setInterval(poll, 5000);
+    return () => {
+      disposed = true;
+      controller.abort();
+      globalThis.clearInterval(timerId);
+    };
+  }, [activeSession, connectionState]);
 
   const handleProxyUrlChange = useCallback(
     (nextUrl: string) => {
@@ -164,6 +201,10 @@ export function LiveWorkspace() {
         onDisconnect={handleDisconnect}
         onProbeCapabilities={handleProbeCapabilities}
       />
+
+      {seatbeltStatus ? (
+        <SavingsReceiptCard status={seatbeltStatus} />
+      ) : null}
 
       <KpiStrip request={activeRequest} />
 
