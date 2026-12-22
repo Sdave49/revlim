@@ -1,5 +1,18 @@
-"""RevLim-GSR CPU-only overthinking detector package."""
+"""RevLim detector package (v0.1.1 core + v2.0 Layer 1 upgrades)."""
 
+from __future__ import annotations
+
+from revlim.detector.breakeven import (
+    BreakEvenConfig,
+    BreakEvenDecision,
+    BreakEvenInput,
+    evaluate_call2_breakeven,
+)
+from revlim.detector.calibration import (
+    CalibrationConfig,
+    ModelCalibration,
+    TokenCalibrator,
+)
 from revlim.detector.embedder import (
     DEFAULT_MODEL_NAME,
     DEFAULT_TIER0_DIM,
@@ -29,6 +42,12 @@ from revlim.detector.lexical import (
     extract_entities,
     has_provisional_answer_cue,
 )
+from revlim.detector.output_guard import (
+    OutputGuard,
+    OutputGuardConfig,
+    OutputGuardEvent,
+    OutputLoopKind,
+)
 from revlim.detector.segmenter import (
     DEFAULT_MAX_CHARS,
     DEFAULT_MIN_CHARS,
@@ -37,6 +56,10 @@ from revlim.detector.segmenter import (
 )
 
 __all__ = [
+    "BreakEvenConfig",
+    "BreakEvenDecision",
+    "BreakEvenInput",
+    "CalibrationConfig",
     "DEFAULT_GEOMETRY_WINDOW",
     "DEFAULT_MAX_CHARS",
     "DEFAULT_MIN_CHARS",
@@ -47,6 +70,11 @@ __all__ = [
     "GeometryMetrics",
     "LexicalAnalyzer",
     "LexicalStepMetrics",
+    "ModelCalibration",
+    "OutputGuard",
+    "OutputGuardConfig",
+    "OutputGuardEvent",
+    "OutputLoopKind",
     "REFLECTION_LEXICON",
     "ReasoningSegmenter",
     "RevLimDetector",
@@ -54,8 +82,10 @@ __all__ = [
     "StepDecision",
     "StepEvaluation",
     "StepMetrics",
+    "TokenCalibrator",
     "TrajectoryGeometry",
     "build_fail_open_metrics",
+    "evaluate_call2_breakeven",
     "extract_candidate_answer",
     "extract_char_4grams",
     "extract_entities",
