@@ -30,8 +30,20 @@ _THINK_OPEN_RE = re.compile(r"<think\b[^>]*>", re.IGNORECASE)
 _BOXED_OPEN_RE = re.compile(r"\\boxed\s*\{")
 _GSM8K_RE = re.compile(r"(?m)^[ \t]*####[ \t]*([^\r\n]{1,256})[ \t]*$")
 _FINAL_CUE_RE = re.compile(
-    r"(?i)\b(?:final\s+answer|final\s+value|the\s+(?:final\s+)?answer|answer)\s*(?:is|=|:)\s*"
-    r"([^\r\n;]{1,256})"
+    r"(?i)(?:(?<!\w)(?:\*\*|__)[ \t]*"
+    r"(?:final[ \t]+answer|final[ \t]+value|the[ \t]+(?:final[ \t]+)?answer|answer)"
+    r"(?:[ \t]*(?:\*\*|__)(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=])"
+    r"|(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=])(?:\*\*|__)?)"
+    r"|\b(?:final[ \t]+answer|final[ \t]+value|the[ \t]+(?:final[ \t]+)?answer|answer)"
+    r"(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=]))\s*([^\r\n;]{1,256})"
+)
+_SOLUTION_CUE_RE = re.compile(
+    r"(?i)(?:(?<!\w)(?:\*\*|__)[ \t]*"
+    r"(?:the[ \t]+(?:final[ \t]+)?solution|final[ \t]+solution|solution)"
+    r"(?:[ \t]*(?:\*\*|__)(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=])"
+    r"|(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=])(?:\*\*|__)?)"
+    r"|\b(?:the[ \t]+(?:final[ \t]+)?solution|final[ \t]+solution|solution)\b"
+    r"(?:[ \t]+is\b(?:[ \t]*:)?|[ \t]*[:=]))\s*([^\r\n;]{1,256})"
 )
 _THEREFORE_EQ_RE = re.compile(
     r"(?i)\b(?:therefore|thus|hence|so),?\s+"
@@ -583,6 +595,66 @@ def _normalize_text_token(expr: str) -> str:
     return " ".join(s.lower().split())
 
 
+# --- REVLIM_MATRIX_EQUIVALENCE ---
+_MATRIX_ENV_RE = re.compile(
+    r"\\begin\{(?:p|b|B|v|V|small)?matrix\}(.*?)\\end\{(?:p|b|B|v|V|small)?matrix\}",
+    re.DOTALL,
+)
+_MATRIX_ROW_SEP_RE = re.compile(r"\\\\(?:\s*\[[^\]]*\])?")
+
+
+def _extract_matrix_cells(expr: str) -> list[list[str]] | None:
+    if not expr:
+        return None
+    m = _MATRIX_ENV_RE.search(expr)
+    if m is None:
+        return None
+    body = m.group(1).strip()
+    if not body:
+        return None
+    rows: list[list[str]] = []
+    for raw_row in _MATRIX_ROW_SEP_RE.split(body):
+        row_s = raw_row.strip()
+        if not row_s:
+            continue
+        cells = [
+            c.strip().replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac")
+            for c in row_s.split('&')
+        ]
+        rows.append(cells)
+    if not rows:
+        return None
+    if len(rows) == 1 and len(rows[0]) == 1 and '\\' not in body and '&' not in body:
+        parts = [p.strip() for p in rows[0][0].split() if p.strip()]
+        if len(parts) > 1:
+            return [[p] for p in parts]
+    return rows
+
+
+def _matrices_equivalent(pred_raw: str, exp_raw: str, depth: int = 0) -> bool:
+    p_rows = _extract_matrix_cells(pred_raw)
+    e_rows = _extract_matrix_cells(exp_raw)
+    if p_rows is None or e_rows is None:
+        return False
+    same_shape = len(p_rows) == len(e_rows) and all(
+        len(a) == len(b) for a, b in zip(p_rows, e_rows, strict=True)
+    )
+    if same_shape:
+        return all(
+            _values_equivalent(pc, ec, depth=depth + 1)
+            for pr, er in zip(p_rows, e_rows, strict=True)
+            for pc, ec in zip(pr, er, strict=True)
+        )
+    p_flat = [c for r in p_rows for c in r]
+    e_flat = [c for r in e_rows for c in r]
+    if len(p_flat) != len(e_flat):
+        return False
+    return all(
+        _values_equivalent(pc, ec, depth=depth + 1)
+        for pc, ec in zip(p_flat, e_flat, strict=True)
+    )
+
+
 def _values_equivalent(pred_raw: str, exp_raw: str, *, depth: int = 0) -> bool:
     if depth > 2:
         return False
@@ -590,6 +662,11 @@ def _values_equivalent(pred_raw: str, exp_raw: str, *, depth: int = 0) -> bool:
     exp_clean = _clean_extracted_candidate(exp_raw)
     if not pred_clean or not exp_clean:
         return False
+
+    if _matrices_equivalent(pred_raw, exp_raw, depth=depth):
+        return True
+    if _matrices_equivalent(pred_clean, exp_clean, depth=depth):
+        return True
 
     # Check coordinate/tuple/set containers first so "(1, 2)" never flattens to "(12)".
     pred_raw_tuple = _split_tuple_parts_raw(pred_clean)
@@ -673,8 +750,53 @@ def _extract_multiple_choice(text: str) -> str | None:
         m_line = _MC_LINE_RE.match(stripped)
         if m_line is not None:
             return m_line.group(1).upper()
+        m_inline = re.match(
+            r"^(?:\*\*|__)?\(([A-Ea-e])\)(?:\*\*|__)?(?:[\s.:\u2013\u2014-][^\r\n]{0,120})?$",
+            stripped,
+        )
+        if (
+            m_inline is not None
+            and ";" not in stripped
+            and len(re.findall(r"\([A-Ea-e]\)", stripped)) == 1
+        ):
+            return m_inline.group(1).upper()
         break
     return None
+
+
+def _extract_cue_value(match: re.Match[str]) -> str | None:
+    raw_val = match.group(1)
+    prefix = match.group(0)[: match.start(1) - match.start(0)].lstrip()
+    cleaned = _clean_extracted_candidate(raw_val)
+    if cleaned is None:
+        return None
+    for marker in ("**", "__"):
+        if (
+            prefix.startswith(marker)
+            and prefix.count(marker) == 1
+            and cleaned.endswith(marker)
+            and not cleaned.startswith(marker)
+        ):
+            cleaned = _clean_extracted_candidate(cleaned[: -len(marker)])
+            if cleaned is None:
+                return None
+    return cleaned
+
+
+def _is_valid_fallback_tuple(expr: str, *, answer_type: str) -> bool:
+    parsed = _split_tuple_container(expr)
+    if parsed is None:
+        return False
+    if answer_type == "tuple":
+        return True
+    _open_ch, parts = parsed
+    for part in parts:
+        item = part.strip()
+        if not item or len(item) > 24 or "=" in item or ":" in item:
+            return False
+        if len(item.split()) > 2:
+            return False
+    return True
 
 
 def extract_final_answer(text: str, *, answer_type: str = "auto") -> str | None:
@@ -705,7 +827,7 @@ def extract_final_answer(text: str, *, answer_type: str = "auto") -> str | None:
 
     cue_matches = list(_FINAL_CUE_RE.finditer(visible))
     if cue_matches:
-        cleaned = _clean_extracted_candidate(cue_matches[-1].group(1))
+        cleaned = _extract_cue_value(cue_matches[-1])
         if cleaned is not None:
             return cleaned
 
@@ -715,18 +837,31 @@ def extract_final_answer(text: str, *, answer_type: str = "auto") -> str | None:
         if cleaned is not None:
             return cleaned
 
+    for sol_match in reversed(list(_SOLUTION_CUE_RE.finditer(visible))):
+        cleaned = _extract_cue_value(sol_match)
+        if cleaned is None:
+            continue
+        var_m = _VAR_ASSIGN_RE.match(cleaned)
+        rhs = _clean_extracted_candidate(var_m.group(2)) if var_m else cleaned
+        if rhs is not None and (
+            _parse_numeric(rhs) is not None or _split_tuple_container(rhs) is not None
+        ):
+            return cleaned
+
     # Direct concise final line (when model answered directly without prose wrapper).
     non_empty_lines = [line.strip() for line in visible.splitlines() if line.strip()]
     if len(non_empty_lines) == 1 and len(non_empty_lines[0]) <= 128:
         candidate = _clean_extracted_candidate(non_empty_lines[0])
         if candidate is not None and (
-            _parse_numeric(candidate) is not None or _split_tuple_container(candidate) is not None
+            _parse_numeric(candidate) is not None
+            or _is_valid_fallback_tuple(candidate, answer_type=answer_type)
         ):
             return candidate
     if non_empty_lines and len(non_empty_lines[-1]) <= 96:
         last_line = _clean_extracted_candidate(non_empty_lines[-1])
         if last_line is not None and (
-            _parse_numeric(last_line) is not None or _split_tuple_container(last_line) is not None
+            _parse_numeric(last_line) is not None
+            or _is_valid_fallback_tuple(last_line, answer_type=answer_type)
         ):
             return last_line
     return None

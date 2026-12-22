@@ -373,6 +373,19 @@ class OpenRouterAdapter(_BaseOpenAIAdapter):
 
     provider = ProviderKind.OPENROUTER
 
+    def build_upstream_headers(
+        self,
+        incoming_headers: Mapping[str, str],
+        settings: RevLimSettings,
+    ) -> dict[str, str]:
+        headers = super().build_upstream_headers(incoming_headers, settings)
+        lowered = {k.lower() for k in headers}
+        if "http-referer" not in lowered:
+            headers["HTTP-Referer"] = "https://revlim.vercel.app"
+        if "x-title" not in lowered:
+            headers["X-Title"] = "RevLim"
+        return headers
+
     def parse_headroom(self, response_headers: Mapping[str, str]) -> HeadroomStatus:
         lowered = {k.lower(): v for k, v in response_headers.items()}
         rpm: int | None = None

@@ -207,17 +207,18 @@ def extract_char_4grams(text: str) -> frozenset[str]:
 
 def _extract_entities_set(text: str) -> set[str]:
     entities: set[str] = set()
+    add = entities.add
 
     for match in _TOKEN_ENTITY_RE.finditer(text):
         kind = match.lastgroup
         raw = match.group(0)
         if kind == "num":
             if "/" in raw:
-                entities.add("frac:" + raw.replace(" ", ""))
+                add("frac:" + raw.replace(" ", ""))
             else:
-                entities.add("num:" + raw.replace(",", ""))
+                add("num:" + raw.replace(",", ""))
         elif kind == "id":
-            entities.add("id:" + raw)
+            add("id:" + raw)
 
     if "\\frac" in text or "\\dfrac" in text or "\\tfrac" in text:
         for match in _LATEX_FRAC_RE.finditer(text):
@@ -247,28 +248,49 @@ def _is_escaped(text: str, idx: int) -> bool:
 
 
 def _extract_last_boxed(text: str) -> str | None:
-    last_val: str | None = None
+    if "boxed" not in text.lower() or "}" not in text:
+        return None
+    last_close = text.rfind("}")
+    boxed_starts: dict[int, int] = {}
     for match in _BOXED_RE.finditer(text):
-        idx = match.end()
-        depth = 1
-        chars: list[str] = []
-        while idx < len(text) and depth > 0:
-            ch = text[idx]
-            if ch == "{" and not _is_escaped(text, idx):
-                depth += 1
-                chars.append(ch)
-            elif ch == "}" and not _is_escaped(text, idx):
-                depth -= 1
-                if depth > 0:
-                    chars.append(ch)
-            else:
-                chars.append(ch)
-            idx += 1
-        if depth == 0:
-            cleaned = " ".join("".join(chars).strip().lower().split())
-            if cleaned:
-                last_val = cleaned
-    return last_val
+        open_idx = text.rfind("{", match.start(), match.end())
+        if open_idx != -1 and open_idx < last_close:
+            boxed_starts[open_idx] = match.end()
+    if not boxed_starts:
+        return None
+
+    first_open = min(boxed_starts)
+    bs_run = 0
+    k = first_open - 1
+    while k >= 0 and text[k] == "\\":
+        bs_run += 1
+        k -= 1
+    escaped = (bs_run % 2) == 1
+
+    stack: list[int] = []
+    balanced: list[tuple[int, int, int]] = []
+    for idx in range(first_open, last_close + 1):
+        ch = text[idx]
+        if ch == "\\":
+            escaped = not escaped
+            continue
+        if ch == "{" and not escaped:
+            stack.append(idx)
+        elif ch == "}" and not escaped and stack:
+            open_idx = stack.pop()
+            content_start = boxed_starts.get(open_idx)
+            if content_start is not None:
+                balanced.append((open_idx, content_start, idx))
+        escaped = False
+
+    if not balanced:
+        return None
+    balanced.sort(key=lambda item: item[0], reverse=True)
+    for _open_idx, content_start, close_idx in balanced:
+        cleaned = " ".join(text[content_start:close_idx].strip().lower().split())
+        if cleaned:
+            return cleaned
+    return None
 
 
 def _normalize_candidate_answer(raw: str, *, strip_clauses: bool) -> str | None:
@@ -405,10 +427,14 @@ class LexicalAnalyzer:
 
     def analyze_step(self, step_text: str, *, step_index: int) -> LexicalStepMetrics:
         """Analyze one reasoning step and update rolling lexical state."""
+        step_is_ascii = step_text.isascii()
         lowered = step_text.lower()
         base_word_offset = self._total_words
 
-        matches = self._find_non_overlapping_matches(step_text)
+        matches = self._find_non_overlapping_matches(
+            lowered if step_is_ascii else step_text,
+            lowered=step_is_ascii,
+        )
         if matches:
             word_spans = [m.start() for m in _WORD_RE.finditer(step_text)]
             step_word_count = len(word_spans)
@@ -469,7 +495,7 @@ class LexicalAnalyzer:
 
         # Character 4-gram Jaccard over 6-step sliding window.
         if (
-            lowered.isascii()
+            step_is_ascii
             and "  " not in lowered
             and "\t" not in lowered
             and "\n" not in lowered
@@ -500,7 +526,18 @@ class LexicalAnalyzer:
         self._gram_history.append(cur_grams)
 
         # Provisional answer cue latch.
-        if not self._provisional_answer_seen and has_provisional_answer_cue(step_text):
+        if (
+            not self._provisional_answer_seen
+            and (
+                "\\boxed" in step_text
+                or "```" in step_text
+                or "answer" in lowered
+                or "value" in lowered
+                or "result" in lowered
+                or "conclusion" in lowered
+            )
+            and has_provisional_answer_cue(step_text)
+        ):
             self._provisional_answer_seen = True
 
         # Novel-Entity Pivot Protection & candidate answer change detection.
@@ -565,11 +602,17 @@ class LexicalAnalyzer:
         return False
 
     @staticmethod
-    def _find_non_overlapping_matches(text: str) -> list[tuple[int, str, str]]:
+    def _find_non_overlapping_matches(
+        text: str,
+        *,
+        lowered: bool = False,
+    ) -> list[tuple[int, str, str]]:
         found: list[tuple[int, str, str]] = []
+        lookup = _LEXICON_LOOKUP.get
+        append = found.append
         for match in _COMBINED_LEXICON_RE.finditer(text):
-            key = match.group(0).lower()
-            entry = _LEXICON_LOOKUP.get(key)
+            key = match.group(0) if lowered else match.group(0).lower()
+            entry = lookup(key)
             if entry is not None:
-                found.append((match.start(), entry[0], entry[1]))
+                append((match.start(), entry[0], entry[1]))
         return found

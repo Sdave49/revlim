@@ -1,6 +1,6 @@
 # RevLim Threat Model
 
-**Scope:** RevLim `0.1.0` — local CPU-only OpenAI-compatible streaming proxy (`backend/revlim/`), offline benchmark suite (`backend/revlim/bench/`), Control Room UI (`frontend/src/`), and static Vercel Demo deployment (`https://revlim.vercel.app`, `frontend/dist-demo/`).
+**Scope:** RevLim `0.1.1` — local CPU-only OpenAI-compatible streaming proxy (`backend/revlim/`), offline benchmark suite (`backend/revlim/bench/`), Control Room UI (`frontend/src/`), and static Vercel Demo deployment (`https://revlim.vercel.app`, `frontend/dist-demo/`).
 
 **Last Updated:** 2026-12-21 (Phase 6 adversarial audit and deterministic fuzzing pass).
 

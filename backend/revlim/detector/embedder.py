@@ -70,6 +70,11 @@ class Embedder:
         self.model_name = model_name
         self._offline_override = offline_tier0
         self.tier0_dim = tier0_dim
+        self._tier0_mask: int | None = (
+            tier0_dim - 1 if (tier0_dim & (tier0_dim - 1)) == 0 else None
+        )
+        self._tok_hash_cache: dict[bytes, tuple[int, int, bool]] = {}
+        self._gram4_cache: dict[bytes, tuple[int, float]] = {}
         self._model: object | None = None
         self._model_dim: int | None = None
         self._preloaded: bool = False
@@ -190,38 +195,60 @@ class Embedder:
         acc = [0.0] * dim
         crc32 = zlib.crc32
 
-        unigrams: dict[bytes, int] = {}
-        prev_h = 0
-        has_prev = False
+        mask = self._tier0_mask
+        tok_cache = self._tok_hash_cache
+        gram_cache = self._gram4_cache
+        unigrams: dict[bytes, list[int | bool]] = {}
+        prev_h = -1
         for tok in tokens:
-            unigrams[tok] = unigrams.get(tok, 0) + 1
-            h_t = crc32(tok, 0x11111111)
-            if has_prev:
+            cached_t = tok_cache.get(tok)
+            if cached_t is None:
+                h_t = crc32(tok, 0x11111111)
+                hb_u = ((h_t ^ (h_t >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+                hb_u ^= hb_u >> 13
+                hs_u = ((hb_u + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+                u_idx = hb_u & mask if mask is not None else hb_u % dim
+                u_pos = (hs_u & 0x80000000) == 0
+                if len(tok_cache) < 4096:
+                    tok_cache[tok] = (h_t, u_idx, u_pos)
+            else:
+                h_t, u_idx, u_pos = cached_t
+            entry = unigrams.get(tok)
+            if entry is None:
+                unigrams[tok] = [1, u_idx, u_pos]
+            else:
+                entry[0] += 1  # type: ignore[operator]
+            if prev_h != -1:
                 hb = ((prev_h * 0x9E3779B1) ^ (h_t + 0x22222222)) & 0xFFFFFFFF
                 hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
                 hb ^= hb >> 13
                 hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
-                acc[hb % dim] += 1.2 if (hs >> 31) == 0 else -1.2
+                b_idx = hb & mask if mask is not None else hb % dim
+                acc[b_idx] += 1.2 if (hs & 0x80000000) == 0 else -1.2
             prev_h = h_t
-            has_prev = True
 
-        for tok, count in unigrams.items():
-            hb = crc32(tok, 0x11111111)
-            hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
-            hb ^= hb >> 13
-            hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+        for count, u_idx, u_pos in unigrams.values():
             weight = 1.5 if count == 1 else 1.5 * (1.0 + math.log(count))
-            acc[hb % dim] += weight if (hs >> 31) == 0 else -weight
+            acc[u_idx] += weight if u_pos else -weight
 
         n_bytes = len(raw_bytes)
         if n_bytes >= 4:
             stride = 2 if n_bytes <= 48 else (4 if n_bytes <= 384 else max(4, n_bytes // 96))
             for idx in range(0, n_bytes - 3, stride):
-                hb = crc32(raw_bytes[idx : idx + 4], 0x33333333)
-                hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
-                hb ^= hb >> 13
-                hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
-                acc[hb % dim] += 0.6 if (hs >> 31) == 0 else -0.6
+                chunk = raw_bytes[idx : idx + 4]
+                cached_g = gram_cache.get(chunk)
+                if cached_g is None:
+                    hb = crc32(chunk, 0x33333333)
+                    hb = ((hb ^ (hb >> 16)) * 0x85EBCA6B) & 0xFFFFFFFF
+                    hb ^= hb >> 13
+                    hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF
+                    b_idx = hb & mask if mask is not None else hb % dim
+                    delta = 0.6 if (hs & 0x80000000) == 0 else -0.6
+                    if len(gram_cache) < 8192:
+                        gram_cache[chunk] = (b_idx, delta)
+                else:
+                    b_idx, delta = cached_g
+                acc[b_idx] += delta
         elif raw_bytes:
             hb = _fmix32_bucket(crc32(raw_bytes, 0x33333333))
             hs = ((hb + 0x9E3779B9) * 0x2C1B3C6D) & 0xFFFFFFFF

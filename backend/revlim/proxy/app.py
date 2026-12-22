@@ -50,6 +50,15 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         embedder = Embedder(offline_tier0=cfg.offline_tier0)
         embedder.preload(allow_network=not cfg.offline_tier0)
+        # Warm up regex/NumPy paths at startup to avoid step-0 hard-budget fail-opens.
+        try:
+            warmup_detector = RevLimDetector(embedder=embedder)
+            for w_idx in range(4):
+                warmup_detector.evaluate_step(
+                    f"Warmup step {w_idx}: solving x + {w_idx} = 5 so x = {5 - w_idx}."
+                )
+        except Exception:
+            pass
 
         http_client = httpx.AsyncClient(
             timeout=httpx.Timeout(
@@ -98,7 +107,7 @@ def create_app(
 
     app = FastAPI(
         title="RevLim Local Proxy",
-        version="0.1.0",
+        version="0.1.1",
         lifespan=lifespan,
         max_body_size=None,
     )

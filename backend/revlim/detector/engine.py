@@ -69,8 +69,12 @@ class DetectorConfig:
     jaccard_revisit_threshold: float = 0.20
     q_ratio_strike_threshold: float = 0.65
     q_ratio_strong_threshold: float = 0.55
+    enable_pivot_protection: bool = True
+    chars_per_token: float = 4.0
 
     def __post_init__(self) -> None:
+        if not math.isfinite(self.chars_per_token) or self.chars_per_token <= 0.0:
+            raise ValueError("chars_per_token must be finite and > 0")
         if self.soft_budget_ms <= 0.0 or self.hard_budget_ms < self.soft_budget_ms:
             raise ValueError("Latency budgets must satisfy 0 < soft_budget_ms <= hard_budget_ms")
         if self.min_steps_before_exit < 1:
@@ -274,7 +278,7 @@ class RevLimDetector:
             step_idx = self._step_index
             self._step_index += 1
             char_len = len(chunk)
-            self._est_tokens_total += max(1, math.ceil(char_len / 4))
+            self._est_tokens_total += max(1, math.ceil(char_len / self.config.chars_per_token))
             return [
                 self._make_passthrough_eval(
                     step_index=step_idx,
@@ -335,7 +339,7 @@ class RevLimDetector:
             )
 
         char_count = len(step_text)
-        step_tokens = max(1, math.ceil(char_count / 4))
+        step_tokens = max(1, math.ceil(char_count / self.config.chars_per_token))
 
         if self._passthrough_only:
             step_idx = self._step_index
@@ -504,12 +508,15 @@ class RevLimDetector:
         strike_signal = (lexical_loop and geom_overlap) or strong_oscillation
 
         # Run genuine pivot protection BEFORE LOOP_BREAKER_EXIT so valid pivots past 1,200 survive.
-        is_pivot = step_idx >= 1 and (
-            lex.ner_ratio >= cfg.ner_pivot_threshold or lex.answer_changed
+        is_pivot = (
+            cfg.enable_pivot_protection
+            and step_idx >= 1
+            and (lex.ner_ratio >= cfg.ner_pivot_threshold or lex.answer_changed)
         )
         if is_pivot:
             had_strikes = self._consecutive_strikes > 0
             self._consecutive_strikes = 0
+            self._pre_prov_loop_strikes: int = 0
             if had_strikes or strike_signal or lexical_loop:
                 return StepDecision.PIVOT_PROTECTED
             return StepDecision.CONTINUE
@@ -525,8 +532,23 @@ class RevLimDetector:
             )
             or (lex.surge and revisit_confirmed)
         )
-        if new_tokens_total >= cfg.loop_breaker_tokens and loop_breaker_signal:
-            return StepDecision.LOOP_BREAKER_EXIT
+        if new_tokens_total >= cfg.loop_breaker_tokens:
+            if lex.provisional_answer_seen:
+                self._pre_prov_loop_strikes = 0
+                if loop_breaker_signal:
+                    return StepDecision.LOOP_BREAKER_EXIT
+            else:
+                strong_pre_prov = lexical_loop and (
+                    geom.phi_max >= 0.72 or lex.jaccard_max >= 0.30
+                )
+                if strong_pre_prov:
+                    self._pre_prov_loop_strikes += 1
+                    if self._pre_prov_loop_strikes >= 2:
+                        return StepDecision.LOOP_BREAKER_EXIT
+                else:
+                    self._pre_prov_loop_strikes = 0
+        else:
+            self._pre_prov_loop_strikes = 0
 
         grace_limit = cfg.grace_tokens_with_tools if cfg.tools_present else cfg.grace_tokens
         completed_steps = step_idx + 1

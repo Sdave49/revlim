@@ -859,6 +859,7 @@ class ProxyOrchestrator:
                 out.append(frame.raw_bytes)
                 return out, False, None
 
+            prev_state = state
             reasoning_to_eval = ""
             if state == "INIT":
                 if norm.has_tool_calls:
@@ -972,6 +973,13 @@ class ProxyOrchestrator:
                 reasoning_to_eval,
                 allow_exit=allow_exit and not disarmed,
             )
+            if (
+                prev_state == "THINKING"
+                and state != "THINKING"
+                and triggered is None
+                and not passthrough_only
+            ):
+                flush_detector_safely()
             if passthrough_only:
                 trailing = parser.take_remaining_chunk_bytes()
                 if trailing:
