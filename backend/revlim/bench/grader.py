@@ -191,8 +191,10 @@ def _strip_latex_text_wrappers(text: str) -> str:
             current = "".join(out)
         for token in ("\\displaystyle", "\\left", "\\right"):
             current = current.replace(token, "")
-        for spacing in ("\\,", "\\;", "\\!", "\\:", "\\ "):
+        current = re.sub(r",\\[,;!: ]+(?=\d{3}(?!\d))", ",", current)
+        for spacing in ("\\,", "\\;", "\\!", "\\:"):
             current = current.replace(spacing, " ")
+        current = re.sub(r"(?<!\\)\\ ", " ", current)
         current = current.strip()
         if current == prev:
             break
@@ -783,6 +785,63 @@ def _extract_cue_value(match: re.Match[str]) -> str | None:
     return cleaned
 
 
+_FALLBACK_PROSE_WORDS = frozenset({
+    "the", "this", "that", "these", "those", "there", "here", "cannot",
+    "could", "would", "should", "sorry", "unknown", "none", "error",
+    "invalid", "please", "answer", "value", "result", "solution",
+    "therefore", "thus", "hence", "because", "since", "where", "which",
+    "with", "from", "have", "been", "being", "does", "dont", "cant",
+    "wont", "not", "yes", "no", "maybe", "unclear", "impossible",
+    "insufficient", "undefined", "step", "wrong", "found",
+})
+_FALLBACK_MATH_FUNCS = frozenset({
+    "sin", "cos", "tan", "sec", "csc", "cot", "log", "ln", "exp",
+    "sqrt", "mod", "inf", "infty", "deg", "rad", "max", "min", "gcd",
+    "lcm", "det", "lim", "arg", "cis", "abs",
+})
+_LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+")
+_LATEX_SYM_TOKENS = ("\\,", "\\!", "\\;", "\\:", "\\%")
+_ALPHA_WORD_RE = re.compile(r"[A-Za-z]+")
+
+
+def _is_valid_fallback_math_expr(
+    raw_line: str,
+    candidate: str,
+    *,
+    answer_type: str,
+) -> bool:
+    """Allow bare single-line LaTeX/symbolic answers while rejecting prose."""
+    if answer_type == "numeric":
+        return False
+    if _extract_matrix_cells(candidate) is not None:
+        return True
+    if not candidate or len(candidate) > 80 or ". " in candidate:
+        return False
+    stripped_raw = raw_line.rstrip()
+    if stripped_raw.endswith("?"):
+        return False
+    if stripped_raw.endswith("!") and not (
+        len(stripped_raw) >= 2 and (stripped_raw[-2].isdigit() or stripped_raw[-2] == ")")
+    ):
+        return False
+    has_latex = bool(_LATEX_CMD_RE.search(raw_line)) or any(
+        tok in raw_line for tok in _LATEX_SYM_TOKENS
+    )
+    if has_latex:
+        stripped = _LATEX_CMD_RE.sub(" ", candidate)
+        words = [w.lower() for w in _ALPHA_WORD_RE.findall(stripped)]
+        if len(candidate.split()) > 6:
+            return False
+        return not any(w in _FALLBACK_PROSE_WORDS for w in words)
+    has_math_sym = any(ch in candidate for ch in "^_+-*/[]()|<>")
+    has_digit = any(ch.isdigit() for ch in candidate)
+    if not (has_math_sym and has_digit) or len(candidate) > 64:
+        return False
+    words = [w.lower() for w in _ALPHA_WORD_RE.findall(candidate)]
+    if any(w in _FALLBACK_PROSE_WORDS for w in words):
+        return False
+    return all(len(w) <= 2 or w in _FALLBACK_MATH_FUNCS for w in words)
+
 def _is_valid_fallback_tuple(expr: str, *, answer_type: str) -> bool:
     parsed = _split_tuple_container(expr)
     if parsed is None:
@@ -848,13 +907,23 @@ def extract_final_answer(text: str, *, answer_type: str = "auto") -> str | None:
         ):
             return cleaned
 
+    # Bare LaTeX matrix output without boxed/prose wrapper.
+    if answer_type != "numeric" and _extract_matrix_cells(visible) is not None:
+        mat_cand = _clean_extracted_candidate(visible, strip_trailing_punct=False)
+        if mat_cand is not None and _extract_matrix_cells(mat_cand) is not None:
+            return mat_cand
+
     # Direct concise final line (when model answered directly without prose wrapper).
     non_empty_lines = [line.strip() for line in visible.splitlines() if line.strip()]
     if len(non_empty_lines) == 1 and len(non_empty_lines[0]) <= 128:
-        candidate = _clean_extracted_candidate(non_empty_lines[0])
+        raw_one = non_empty_lines[0]
+        candidate = _clean_extracted_candidate(raw_one)
         if candidate is not None and (
             _parse_numeric(candidate) is not None
             or _is_valid_fallback_tuple(candidate, answer_type=answer_type)
+            or _is_valid_fallback_math_expr(
+                raw_one, candidate, answer_type=answer_type
+            )
         ):
             return candidate
     if non_empty_lines and len(non_empty_lines[-1]) <= 96:

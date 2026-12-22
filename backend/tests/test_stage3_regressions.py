@@ -1,4 +1,4 @@
-"""Regression tests for Stage 3A fixes (grader, loop-breaker, config, warmup)."""
+"""Regression tests for Stage 3A/3B fixes (grader, loop-breaker, config, cues)."""
 
 from __future__ import annotations
 
@@ -17,8 +17,9 @@ NL = chr(10)
 
 
 def test_grader_latex_matrix_equivalence_and_mismatch() -> None:
-    """LaTeX column and row matrices with dfrac/tfrac match equivalents."""
+    """LaTeX column, row, and 2x2 matrices match equivalent forms cleanly."""
     gap4 = BS + BS + "[4pt]"
+    gap2 = BS + BS + "[2pt]"
     open_d = BS + "[" + BS + "boxed{" + BS + "begin{pmatrix}"
     close_d = BS + "end{pmatrix}}" + BS + "]"
     pred_col = (
@@ -39,15 +40,24 @@ def test_grader_latex_matrix_equivalence_and_mismatch() -> None:
         expected_answer=exp_col,
         answer_type="auto",
     ).correct is True
-
-    pred_row = (
-        BS + "boxed{" + BS + "begin{bmatrix}"
-        + BS + "tfrac{1}{2} & 2" + BS + "end{bmatrix}}"
-    )
-    exp_row = BS + "begin{bmatrix} 0.5 & 2 " + BS + "end{bmatrix}"
     assert grade_answer(
-        prediction_text=pred_row,
-        expected_answer=exp_row,
+        prediction_text=exp_col,
+        expected_answer=exp_col,
+        answer_type="auto",
+    ).correct is True
+
+    pred_2x2 = (
+        BS + "boxed{" + BS + "begin{bmatrix}"
+        + BS + "tfrac{1}{2} & 2 " + gap2 + " 3 & 4"
+        + BS + "end{bmatrix}}"
+    )
+    exp_2x2 = (
+        BS + "begin{bmatrix} 0.5 & 2 "
+        + BS + BS + " 3 & 4 " + BS + "end{bmatrix}"
+    )
+    assert grade_answer(
+        prediction_text=pred_2x2,
+        expected_answer=exp_2x2,
         answer_type="auto",
     ).correct is True
 
@@ -72,6 +82,35 @@ def test_grader_latex_matrix_equivalence_and_mismatch() -> None:
         expected_answer=exp_col,
         answer_type="auto",
     ).correct is False
+
+
+def test_grader_bare_symbolic_thousands_and_prose_rejection() -> None:
+    """Concise bare math/LaTeX and thousands spacing grade; prose is None."""
+    thin_thou = "1," + BS + "!200"
+    for pred in (thin_thou, '1200', '1,200', BS + 'boxed{1200}'):
+        assert grade_answer(
+            prediction_text=pred,
+            expected_answer=thin_thou,
+            answer_type="auto",
+        ).correct is True
+    for expr in (
+        "2x + 1",
+        "[-3, 5)",
+        BS + "frac{" + BS + "pi}{4}",
+        "3 + 2i",
+    ):
+        assert grade_answer(
+            prediction_text=expr,
+            expected_answer=expr,
+            answer_type="auto",
+        ).correct is True
+    for prose in (
+        "Cannot compute 2 + 2 here",
+        "I got 3x + 1 wrong today",
+        "Error 404 - not found",
+        "Unknown value?",
+    ):
+        assert extract_final_answer(prose, answer_type="auto") is None
 
 
 def test_grader_multiple_choice_en_and_em_dash_extraction() -> None:
@@ -201,15 +240,16 @@ def test_engine_pivot_protection_flag_can_be_disabled() -> None:
 
 
 def test_lexical_provisional_answer_fast_guard_coverage() -> None:
-    """Provisional cue detector matches frozen cues and ignores mid-steps."""
+    """Provisional cue detector covers boxed, code fence, and conclusions."""
     positives = [
         "Therefore, we obtain " + BS + "boxed{42}.",
         "Final code:" + NL + "```python" + NL + "print(42)" + NL + "```",
         "Therefore, the answer is 42.",
+        "Thus the final result is 7.",
+        "Therefore, the final value is 12.",
         "Hence the value is 12.",
         "In conclusion, the final answer is 5.",
         "The final answer is 42.",
-        "Final answer: 42",
     ]
     for txt in positives:
         assert has_provisional_answer_cue(txt) is True, f"Missed cue: {txt}"

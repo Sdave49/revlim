@@ -131,12 +131,12 @@ _BOXED_RE = re.compile(r"\\boxed\s*\{")
 _CONCLUSION_RE = re.compile(
     r"(?i)\b(?:"
     r"final\s+answer"
-    r"|final\s+value\s+is"
-    r"|the\s+answer\s+is"
-    r"|therefore,?\s+the\s+(?:answer|result|value)\s+is"
-    r"|thus,?\s+the\s+(?:answer|result|value)\s+is"
-    r"|hence,?\s+the\s+(?:answer|result|value)\s+is"
-    r"|so\s+the\s+(?:answer|result|value)\s+is"
+    r"|final\s+(?:value|result)\s+is"
+    r"|the\s+(?:final\s+)?answer\s+is"
+    r"|therefore,?\s+the\s+(?:final\s+)?(?:answer|result|value)\s+is"
+    r"|thus,?\s+the\s+(?:final\s+)?(?:answer|result|value)\s+is"
+    r"|hence,?\s+the\s+(?:final\s+)?(?:answer|result|value)\s+is"
+    r"|so\s+the\s+(?:final\s+)?(?:answer|result|value)\s+is"
     r"|in\s+conclusion[,:]"
     r")\b"
 )
