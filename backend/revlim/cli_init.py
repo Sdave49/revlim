@@ -26,6 +26,7 @@ SUPPORTED_TOOLS: tuple[str, ...] = (
 _MANIFEST_NAME = "init_manifest.json"
 _YAML_BASE_RE = re.compile(r"^openai-api-base\s*:.*$", re.MULTILINE)
 _TOML_BASE_RE = re.compile(r"^openai_base_url\s*=.*$", re.MULTILINE)
+_TOML_SECTION_RE = re.compile(r"^\s*\[", re.MULTILINE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,13 +172,22 @@ def _render_aider_update(old_text: str, proxy_url: str) -> str:
 
 def _render_codex_update(old_text: str, proxy_url: str) -> str:
     line = f'openai_base_url = "{proxy_url}/v1"'
-    if _TOML_BASE_RE.search(old_text):
-        updated = _TOML_BASE_RE.sub(line, old_text, count=1)
+    sec_match = _TOML_SECTION_RE.search(old_text)
+    sec_start = sec_match.start() if sec_match else len(old_text)
+    head = old_text[:sec_start]
+    tail = old_text[sec_start:]
+    if _TOML_BASE_RE.search(head):
+        updated = f"{_TOML_BASE_RE.sub(line, head, count=1)}{tail}"
         return updated if updated.endswith("\n") else updated + "\n"
     if not old_text:
         return line + "\n"
-    sep = "" if old_text.endswith("\n") else "\n"
-    return f"{old_text}{sep}{line}\n"
+    if not tail:
+        sep = "" if head.endswith("\n") else "\n"
+        return f"{head}{sep}{line}\n"
+    trimmed_head = head.rstrip("\n")
+    prefix = f"{trimmed_head}\n{line}\n\n" if trimmed_head else f"{line}\n\n"
+    updated = f"{prefix}{tail}"
+    return updated if updated.endswith("\n") else updated + "\n"
 
 
 def plan_init(

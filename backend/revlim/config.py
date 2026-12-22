@@ -20,6 +20,7 @@ DEFAULT_UPSTREAM_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_ALLOWED_UPSTREAM_HOSTS: tuple[str, ...] = (
     "openrouter.ai",
     "api.openai.com",
+    "api.anthropic.com",
     "localhost",
     "127.0.0.1",
     "::1",

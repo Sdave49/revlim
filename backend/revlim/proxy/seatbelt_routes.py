@@ -415,6 +415,23 @@ def wrap_chat_response_with_seatbelt(
     )
 
 
+def _resolve_protocol_base_url(
+    protocol: ProtocolKind,
+    settings: RevLimSettings,
+    override_up: str,
+) -> str:
+    if override_up:
+        return override_up
+    default_base = type(settings).model_fields["upstream_base_url"].default
+    if settings.upstream_base_url != default_base:
+        return settings.upstream_base_url
+    if protocol == ProtocolKind.ANTHROPIC_MESSAGES:
+        return "https://api.anthropic.com"
+    if protocol == ProtocolKind.OPENAI_RESPONSES:
+        return "https://api.openai.com/v1"
+    return settings.upstream_base_url
+
+
 def _join_protocol_url(base_url: str, protocol: ProtocolKind) -> str:
     clean = base_url.strip().rstrip("/")
     suffix = (
@@ -469,7 +486,7 @@ async def handle_protocol_passthrough(
 
     env = preflight.envelope
     override_up = request.headers.get("x-revlim-upstream", "").strip()
-    base_url = override_up or settings.upstream_base_url
+    base_url = _resolve_protocol_base_url(env.protocol, settings, override_up)
 
     try:
         validated_primary = validate_upstream_url(base_url, settings)
