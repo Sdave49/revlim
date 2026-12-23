@@ -274,16 +274,22 @@ def create_app(
                 payload=payload,
                 incoming_headers=request.headers,
                 upstream_override=upstream_override,
+                raw_body=raw_body,
             )
             resp.headers["X-RevLim-Fail-Open"] = "preflight"
             return resp
 
         if preflight.short_circuit:
             return short_circuit_response(preflight)
+        payload_unmodified = (
+            (preflight.noise_result is None or preflight.noise_result.chars_saved == 0)
+            and preflight.forward_payload == payload
+        )
         response = await orchestrator.handle_chat_completions(
             payload=preflight.forward_payload,
             incoming_headers=request.headers,
             upstream_override=upstream_override,
+            raw_body=raw_body if payload_unmodified else None,
         )
         return wrap_chat_response_with_seatbelt(
             response, seatbelt=seatbelt, preflight=preflight

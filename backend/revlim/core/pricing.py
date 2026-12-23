@@ -71,6 +71,7 @@ _BUILTIN_PRICES: tuple[tuple[str, ModelPrice], ...] = (
     ("o4-mini", ModelPrice(1.10, 4.40, 0.275, 1.10)),
     ("o3-mini", ModelPrice(1.10, 4.40, 0.55, 1.10)),
     ("o3", ModelPrice(2.00, 8.00, 0.50, 2.00)),
+    # Promotional rate through 2026-12-31 (scheduled to double 2027-01-01).
     ("gemini-3.8-flash", ModelPrice(0.75, 3.75, 0.075, 0.75)),
     ("gemini-2.5-pro", ModelPrice(1.25, 10.00, 0.3125, 1.25)),
     ("gemini-2.5-flash", ModelPrice(0.30, 2.50, 0.075, 0.30)),
@@ -123,11 +124,21 @@ class PricingCatalog:
             )
         return cls(overrides=overrides)
 
+    @staticmethod
+    def is_free_or_local(model: str) -> bool:
+        """Return True for explicitly free-tier or local self-hosted model identifiers."""
+        raw = (model or "").strip().lower()
+        return (
+            raw.endswith(":free")
+            or raw == "openrouter/free"
+            or raw.startswith(("ollama/", "local/", "vllm/", "lmstudio/"))
+        )
+
     def resolve(self, model: str) -> tuple[ModelPrice, bool]:
         raw = (model or "").strip().lower()
         if not raw:
             return _FALLBACK_PRICE, False
-        if raw.endswith(":free") or raw.startswith(("ollama/", "local/", "vllm/")):
+        if self.is_free_or_local(raw):
             return _FREE_PRICE, True
 
         short = _normalize_model_key(raw)

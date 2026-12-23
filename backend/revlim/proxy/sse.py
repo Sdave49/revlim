@@ -320,12 +320,9 @@ class StreamReassembler:
             self.content_parts.append(content)
 
         # Single-source reasoning priority to prevent double-counting.
-        rc = delta.get("reasoning_content")
-        r = delta.get("reasoning")
-        if isinstance(rc, str) and rc:
-            self.reasoning_parts.append(rc)
-        elif isinstance(r, str) and r:
-            self.reasoning_parts.append(r)
+        reasoning_piece = extract_chat_reasoning_delta(delta)
+        if reasoning_piece:
+            self.reasoning_parts.append(reasoning_piece)
 
         tool_calls = delta.get("tool_calls")
         if isinstance(tool_calls, list):
@@ -409,3 +406,107 @@ class StreamReassembler:
         if self.usage is not None:
             result["usage"] = self.usage
         return result
+
+
+def extract_chat_reasoning_delta(delta: dict[str, Any]) -> str:
+    """Extract reasoning text from a chat delta using single-source priority."""
+    rc = delta.get("reasoning_content")
+    if isinstance(rc, str) and rc:
+        return rc
+    r = delta.get("reasoning")
+    if isinstance(r, str) and r:
+        return r
+    thk = delta.get("thinking")
+    if isinstance(thk, str) and thk:
+        return thk
+    details = delta.get("reasoning_details")
+    if isinstance(details, list) and details:
+        parts: list[str] = []
+        for item in details:
+            if not isinstance(item, dict):
+                continue
+            item_type = str(item.get("type") or "")
+            if item_type == "reasoning.summary":
+                summary = item.get("summary")
+                if isinstance(summary, str) and summary:
+                    parts.append(summary)
+            else:
+                text = item.get("text")
+                if isinstance(text, str) and text:
+                    parts.append(text)
+        if parts:
+            return "".join(parts)
+    return ""
+
+
+def extract_anthropic_thinking_delta(event: dict[str, Any]) -> str:
+    """Extract Anthropic thinking text while ignoring signature_delta payloads."""
+    if event.get("type") != "content_block_delta":
+        return ""
+    delta = event.get("delta")
+    if not isinstance(delta, dict):
+        return ""
+    if delta.get("type") == "signature_delta":
+        return ""
+    thk = delta.get("thinking")
+    return thk if isinstance(thk, str) and thk else ""
+
+
+def extract_responses_reasoning_delta(event: dict[str, Any]) -> str:
+    """Extract OpenAI Responses API reasoning text/summary delta strings."""
+    ev_type = event.get("type")
+    if ev_type not in (
+        "response.reasoning_summary_text.delta",
+        "response.reasoning_text.delta",
+        "response.reasoning.delta",
+    ):
+        return ""
+    delta = event.get("delta")
+    return delta if isinstance(delta, str) and delta else ""
+
+
+def build_anthropic_graceful_stop_sse(
+    *,
+    content_block_index: int = 0,
+    stop_reason: str = "end_turn",
+    output_tokens: int = 0,
+    close_open_block: bool = True,
+) -> bytes:
+    """Build valid Anthropic SSE terminal events so SDKs stop cleanly without retrying."""
+    frames: list[str] = []
+    if close_open_block:
+        blk_stop = json.dumps({"type": "content_block_stop", "index": content_block_index})
+        frames.append(f"event: content_block_stop\ndata: {blk_stop}\n\n")
+    msg_delta = json.dumps(
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+            "usage": {"output_tokens": max(0, int(output_tokens))},
+        }
+    )
+    frames.append(f"event: message_delta\ndata: {msg_delta}\n\n")
+    msg_stop = json.dumps({"type": "message_stop"})
+    frames.append(f"event: message_stop\ndata: {msg_stop}\n\n")
+    return "".join(frames).encode()
+
+
+def build_responses_graceful_stop_sse(
+    *,
+    response_id: str,
+    model: str,
+    reason: str = "revlim_loop_stop",
+    output_tokens: int = 0,
+) -> bytes:
+    """Build a valid OpenAI Responses API terminal incomplete SSE event."""
+    payload = {
+        "type": "response.incomplete",
+        "response": {
+            "id": response_id,
+            "object": "response",
+            "model": model,
+            "status": "incomplete",
+            "incomplete_details": {"reason": reason},
+            "usage": {"output_tokens": max(0, int(output_tokens))},
+        },
+    }
+    return f"event: response.incomplete\ndata: {json.dumps(payload)}\n\n".encode()

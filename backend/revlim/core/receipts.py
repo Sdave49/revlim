@@ -341,8 +341,14 @@ class ReceiptLedger:
 
 
 def format_cli_receipt(summary: ReceiptSummary) -> str:
-    """Format a compact terminal Savings Receipt card."""
+    """Format a compact terminal Savings Receipt card with free-tier value metrics."""
     total_saved_usd = summary.saved_usd + summary.shadow_would_save_usd
+    total_saved_tokens = summary.saved_tokens + summary.shadow_would_save_tokens
+    total_loops = (
+        summary.reasoning_loops_caught
+        + summary.output_loops_caught
+        + summary.agent_doom_loops_caught
+    )
     total_saved_ms = summary.saved_ms + summary.shadow_would_save_ms
     mins, secs = divmod(int(total_saved_ms // 1000), 60)
     time_str = f"{mins}m {secs:02d}s" if mins else f"{secs}s"
@@ -355,16 +361,28 @@ def format_cli_receipt(summary: ReceiptSummary) -> str:
         f"output={summary.output_loops_caught}",
         f"  Context trim  : {summary.noise_chars_trimmed:,} junk chars | "
         f"cache_hits={summary.cache_hits} | cache_busts={summary.cache_busts}",
+        f"  Tokens / Time : active_saved={summary.saved_tokens:,} tok | "
+        f"shadow_est={summary.shadow_would_save_tokens:,} tok | time_saved=~{time_str}",
         f"  Spend / Saved : actual=${summary.actual_spend_usd:.2f} | "
         f"active_saved=${summary.saved_usd:.2f} | "
         f"shadow_est=${summary.shadow_would_save_usd:.2f} (~{time_str})",
     ]
     if (
-        summary.shadow_requests > 0
-        and summary.active_requests == 0
-        and total_saved_usd > 0
+        summary.actual_spend_usd == 0.0
+        and total_saved_usd == 0.0
+        and (total_saved_tokens > 0 or total_loops > 0)
     ):
         lines.append(
-            "  Tip: run `revlim serve --mode active` to enforce savings."
+            f"  Quota value   : {total_saved_tokens:,} tok & "
+            f"{total_loops} loop(s) protected (free/local run)"
+        )
+    if (
+        summary.shadow_requests > 0
+        and summary.active_requests == 0
+        and (total_saved_usd > 0 or total_saved_tokens > 0 or total_loops > 0)
+    ):
+        lines.append(
+            "  Tip: run `revlim up --mode active` or "
+            "`revlim run --mode active -- <cmd>` to enforce savings."
         )
     return "\n".join(lines)

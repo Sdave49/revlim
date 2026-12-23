@@ -270,6 +270,7 @@ class ProxyOrchestrator:
         payload: dict[str, Any],
         incoming_headers: Mapping[str, str],
         upstream_override: str | None = None,
+        raw_body: bytes | None = None,
     ) -> JSONResponse | StreamingResponse:
         """Process /v1/chat/completions with pre-parsed JSON body."""
         request_id = f"req-{uuid.uuid4().hex[:16]}"
@@ -348,6 +349,20 @@ class ProxyOrchestrator:
                 recorded_events,
             )
 
+            raw_forward_body: bytes | None = (
+                raw_body
+                if (
+                    raw_body is not None
+                    and not stream_upgraded
+                    and upstream_payload == payload
+                )
+                else None
+            )
+            if raw_forward_body is not None and not any(
+                k.lower() == "content-type" for k in upstream_headers
+            ):
+                upstream_headers = {**upstream_headers, "Content-Type": "application/json"}
+
             if not stream_requested and not stream_upgraded:
                 return await self._handle_direct_non_streaming(
                     lifecycle=lifecycle,
@@ -355,15 +370,24 @@ class ProxyOrchestrator:
                     upstream_headers=upstream_headers,
                     upstream_payload=upstream_payload,
                     adapter=adapter,
+                    raw_body=raw_forward_body,
                 )
 
             try:
-                call1_req = self.http_client.build_request(
-                    "POST",
-                    target_url,
-                    headers=upstream_headers,
-                    json=upstream_payload,
-                )
+                if raw_forward_body is not None:
+                    call1_req = self.http_client.build_request(
+                        "POST",
+                        target_url,
+                        headers=upstream_headers,
+                        content=raw_forward_body,
+                    )
+                else:
+                    call1_req = self.http_client.build_request(
+                        "POST",
+                        target_url,
+                        headers=upstream_headers,
+                        json=upstream_payload,
+                    )
                 call1_resp = await self.http_client.send(call1_req, stream=True)
                 lifecycle.call1_resp = call1_resp
             except asyncio.CancelledError:
@@ -491,14 +515,23 @@ class ProxyOrchestrator:
         upstream_headers: dict[str, str],
         upstream_payload: dict[str, Any],
         adapter: ProviderAdapter,
+        raw_body: bytes | None = None,
     ) -> JSONResponse:
         try:
-            req = self.http_client.build_request(
-                "POST",
-                target_url,
-                headers=upstream_headers,
-                json=upstream_payload,
-            )
+            if raw_body is not None:
+                req = self.http_client.build_request(
+                    "POST",
+                    target_url,
+                    headers=upstream_headers,
+                    content=raw_body,
+                )
+            else:
+                req = self.http_client.build_request(
+                    "POST",
+                    target_url,
+                    headers=upstream_headers,
+                    json=upstream_payload,
+                )
             resp = await self.http_client.send(req, stream=True)
             lifecycle.call1_resp = resp
             if 300 <= resp.status_code < 400:

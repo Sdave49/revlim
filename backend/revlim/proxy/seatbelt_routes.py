@@ -17,6 +17,7 @@ from starlette.types import Receive, Scope, Send
 
 from revlim.config import RevLimSettings, scrub_secrets
 from revlim.core import ProtocolKind, ReceiptSummary
+from revlim.detector.output_guard import OutputGuard
 from revlim.proxy.providers import infer_upstream_base_url, join_provider_url
 from revlim.proxy.seatbelt import PreflightResult, SeatbeltPipeline
 from revlim.proxy.security import (
@@ -24,6 +25,13 @@ from revlim.proxy.security import (
     sanitize_error_detail,
     strip_hop_by_hop_headers,
     validate_upstream_url,
+)
+from revlim.proxy.sse import (
+    build_anthropic_graceful_stop_sse,
+    build_responses_graceful_stop_sse,
+    extract_anthropic_thinking_delta,
+    extract_chat_reasoning_delta,
+    extract_responses_reasoning_delta,
 )
 from revlim.routing import AttemptResponse, FailoverTarget, MidStreamError
 
@@ -250,6 +258,16 @@ class _StreamUsageTap:
         self.usage: dict[str, Any] = {}
         self.reasoning_chars = 0
         self.content_chars = 0
+        self.thinking_deltas = 0
+        self.last_content_delta = ""
+        self.last_reasoning_delta = ""
+        self._chunk_content_parts: list[str] = []
+        self._chunk_reasoning_parts: list[str] = []
+        self.active_block_index = 0
+        self.block_open = False
+        self.response_id = ""
+        self.response_model = ""
+        self.has_tool_call_delta = False
 
     def _note_first_tok(self) -> None:
         if self._t_first_tok is None:
@@ -270,32 +288,70 @@ class _StreamUsageTap:
                 msg = obj.get("message")
                 if isinstance(msg, dict) and isinstance(msg.get("usage"), dict):
                     self._merge_usage(msg["usage"])
+            elif ev_type == "content_block_start":
+                self.block_open = True
+                idx = obj.get("index")
+                if isinstance(idx, int) and not isinstance(idx, bool):
+                    self.active_block_index = idx
+                cb = obj.get("content_block")
+                if isinstance(cb, dict) and cb.get("type") == "tool_use":
+                    self.has_tool_call_delta = True
+            elif ev_type == "content_block_stop":
+                self.block_open = False
             elif ev_type == "content_block_delta":
                 delta = obj.get("delta")
                 if isinstance(delta, dict):
                     txt = delta.get("text")
-                    thk = delta.get("thinking")
                     if isinstance(txt, str) and txt:
                         self._note_first_tok()
                         self.content_chars += len(txt)
-                    if isinstance(thk, str) and thk:
+                        self._chunk_content_parts.append(txt)
+                    thk = extract_anthropic_thinking_delta(obj)
+                    if thk:
                         self._note_first_tok()
                         self.reasoning_chars += len(thk)
+                        self.thinking_deltas += 1
+                        self._chunk_reasoning_parts.append(thk)
+                    if delta.get("type") == "input_json_delta" and delta.get("partial_json"):
+                        self._note_first_tok()
+                        self.has_tool_call_delta = True
             return
 
         if self._protocol == ProtocolKind.OPENAI_RESPONSES:
             ev_type = obj.get("type")
-            if ev_type == "response.output_text.delta":
+            if ev_type in ("response.created", "response.in_progress"):
+                resp = obj.get("response")
+                if isinstance(resp, dict):
+                    rid = resp.get("id")
+                    rmodel = resp.get("model")
+                    if isinstance(rid, str) and rid:
+                        self.response_id = rid
+                    if isinstance(rmodel, str) and rmodel:
+                        self.response_model = rmodel
+            elif ev_type == "response.output_text.delta":
                 delta = obj.get("delta")
                 if isinstance(delta, str) and delta:
                     self._note_first_tok()
                     self.content_chars += len(delta)
-            elif ev_type == "response.completed":
+                    self._chunk_content_parts.append(delta)
+            elif ev_type == "response.function_call_arguments.delta":
+                delta = obj.get("delta")
+                if isinstance(delta, str) and delta:
+                    self._note_first_tok()
+                    self.has_tool_call_delta = True
+            elif ev_type in ("response.completed", "response.incomplete"):
                 resp = obj.get("response")
                 if isinstance(resp, dict) and isinstance(
                     resp.get("usage"), dict
                 ):
                     self._merge_usage(resp["usage"])
+            else:
+                r_piece = extract_responses_reasoning_delta(obj)
+                if r_piece:
+                    self._note_first_tok()
+                    self.reasoning_chars += len(r_piece)
+                    self.thinking_deltas += 1
+                    self._chunk_reasoning_parts.append(r_piece)
             return
 
         choices = obj.get("choices")
@@ -307,12 +363,21 @@ class _StreamUsageTap:
                 if isinstance(c_txt, str) and c_txt:
                     self._note_first_tok()
                     self.content_chars += len(c_txt)
-                r_txt = delta.get("reasoning_content") or delta.get("reasoning")
-                if isinstance(r_txt, str) and r_txt:
+                    self._chunk_content_parts.append(c_txt)
+                r_txt = extract_chat_reasoning_delta(delta)
+                if r_txt:
                     self._note_first_tok()
                     self.reasoning_chars += len(r_txt)
+                    self.thinking_deltas += 1
+                    self._chunk_reasoning_parts.append(r_txt)
+                if delta.get("tool_calls"):
+                    self.has_tool_call_delta = True
 
     def feed_bytes(self, chunk: bytes) -> None:
+        self._chunk_content_parts.clear()
+        self._chunk_reasoning_parts.clear()
+        self.last_content_delta = ""
+        self.last_reasoning_delta = ""
         if not chunk:
             return
         self._line_buf += chunk.decode("utf-8", errors="replace")
@@ -330,6 +395,10 @@ class _StreamUsageTap:
                 continue
             if isinstance(parsed, dict):
                 self._inspect_event(parsed)
+        if self._chunk_content_parts:
+            self.last_content_delta = "".join(self._chunk_content_parts)
+        if self._chunk_reasoning_parts:
+            self.last_reasoning_delta = "".join(self._chunk_reasoning_parts)
 
     def latency_ms(self) -> tuple[float | None, float]:
         now = time.perf_counter()
@@ -742,6 +811,7 @@ async def handle_protocol_passthrough(
         )
 
     tap = _StreamUsageTap(env.protocol)
+    output_guard = OutputGuard()
     stream_resp_headers = {
         **resp_headers,
         "Cache-Control": "no-cache, no-transform",
@@ -752,6 +822,9 @@ async def handle_protocol_passthrough(
     async def _stream_body() -> AsyncIterator[bytes]:
         aiter = open_resp.aiter_bytes().__aiter__()
         pending: asyncio.Task[bytes] | None = None
+        output_loop_caught = False
+        est_saved_tokens = 0
+        est_saved_ms = 0.0
         try:
             while True:
                 if await request.is_disconnected():
@@ -776,6 +849,42 @@ async def handle_protocol_passthrough(
                     tap.feed_bytes(chunk)
                 except Exception as tap_exc:
                     _LOG.warning("Stream tap fail-open: %s", scrub_secrets(str(tap_exc)))
+                if (
+                    not output_loop_caught
+                    and tap.last_content_delta
+                    and not tap.has_tool_call_delta
+                ):
+                    try:
+                        guard_ev = output_guard.feed(tap.last_content_delta)
+                    except Exception as guard_exc:
+                        _LOG.warning(
+                            "Output guard fail-open: %s", scrub_secrets(str(guard_exc))
+                        )
+                        guard_ev = None
+                    if guard_ev is not None and guard_ev.should_stop:
+                        output_loop_caught = True
+                        est_saved_tokens = max(64, guard_ev.repeated_span_chars // 4)
+                        est_saved_ms = max(500.0, float(est_saved_tokens) * 18.0)
+                        if preflight.mode == "active":
+                            est_out_tok = max(
+                                1, (tap.content_chars + tap.reasoning_chars) // 4
+                            )
+                            if env.protocol == ProtocolKind.ANTHROPIC_MESSAGES:
+                                yield build_anthropic_graceful_stop_sse(
+                                    content_block_index=tap.active_block_index,
+                                    stop_reason="end_turn",
+                                    output_tokens=est_out_tok,
+                                    close_open_block=tap.block_open,
+                                )
+                                break
+                            if env.protocol == ProtocolKind.OPENAI_RESPONSES:
+                                yield build_responses_graceful_stop_sse(
+                                    response_id=tap.response_id or "resp_revlim_stop",
+                                    model=tap.response_model or env.model,
+                                    reason="revlim_loop_stop",
+                                    output_tokens=est_out_tok,
+                                )
+                                break
                 yield chunk
         except (httpx.HTTPError, asyncio.CancelledError) as exc:
             if isinstance(exc, httpx.HTTPError):
@@ -796,6 +905,9 @@ async def handle_protocol_passthrough(
                     content_chars=tap.content_chars,
                     ttft_ms=ttft_ms,
                     generation_ms=gen_ms,
+                    output_loop_caught=output_loop_caught,
+                    extra_saved_tokens=est_saved_tokens,
+                    extra_saved_ms=est_saved_ms,
                     failover_used=failover_used,
                 )
             except Exception as pf_exc:
