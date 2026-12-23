@@ -36,8 +36,9 @@ class LiveBenchTask:
     bucket: str
     description: str
     messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]] | None = None
     stream: bool = True
-    max_tokens: int = 384
+    max_tokens: int = 1024
     expected_substrings: tuple[str, ...] = ()
     expect_valid_json: bool = False
     expect_no_false_positive: bool = False
@@ -119,7 +120,7 @@ def build_v3_live_tasks() -> list[LiveBenchTask]:
                     ),
                 }
             ],
-            max_tokens=320,
+            max_tokens=1024,
             expected_substrings=("11:15",),
             expect_no_false_positive=True,
         ),
@@ -136,7 +137,7 @@ def build_v3_live_tasks() -> list[LiveBenchTask]:
                     ),
                 }
             ],
-            max_tokens=280,
+            max_tokens=1024,
             expect_valid_json=True,
             expect_no_false_positive=True,
         ),
@@ -154,7 +155,7 @@ def build_v3_live_tasks() -> list[LiveBenchTask]:
                     ),
                 }
             ],
-            max_tokens=512,
+            max_tokens=1536,
             expected_substrings=("5",),
             expect_loop_signal=True,
         ),
@@ -241,8 +242,22 @@ def build_v3_live_tasks() -> list[LiveBenchTask]:
                     "content": "FAILED tests/test_auth.py - AssertionError: token expired",
                 },
             ],
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "run_pytest",
+                        "description": "Run pytest on a test file path.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"path": {"type": "string"}},
+                            "required": ["path"],
+                        },
+                    },
+                }
+            ],
             stream=False,
-            max_tokens=200,
+            max_tokens=512,
             expect_agent_short_circuit=True,
         ),
         LiveBenchTask(
@@ -271,8 +286,22 @@ def build_v3_live_tasks() -> list[LiveBenchTask]:
                     "content": bloated_log,
                 },
             ],
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "read_log",
+                        "description": "Read a deployment log file.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"file": {"type": "string"}},
+                            "required": ["file"],
+                        },
+                    },
+                }
+            ],
             stream=False,
-            max_tokens=160,
+            max_tokens=1024,
             expected_substrings=("0042", "lock"),
             expect_noise_trim=True,
         ),
@@ -546,6 +575,8 @@ async def run_v3_live_benchmark(
                             "stream": task.stream,
                             "max_tokens": task.max_tokens,
                         }
+                        if task.tools:
+                            payload["tools"] = task.tools
                         if task.stream:
                             payload["stream_options"] = {"include_usage": True}
                         t0 = time.perf_counter()
@@ -641,6 +672,8 @@ async def run_v3_live_benchmark(
                             "stream": task.stream,
                             "max_tokens": task.max_tokens,
                         }
+                        if task.tools:
+                            payload["tools"] = task.tools
                         if task.stream:
                             payload["stream_options"] = {"include_usage": True}
                         before_sum = app.state.seatbelt.receipt_summary(window="all_time")
