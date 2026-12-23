@@ -323,7 +323,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     bench_parser.add_argument(
         "--suite",
-        choices=("offline_core", "calibration", "tier1", "core", "live"),
+        choices=("offline_core", "calibration", "tier1", "core", "live", "v3_live"),
         default="offline_core",
         help="Built-in benchmark suite name",
     )
@@ -382,6 +382,28 @@ def _build_parser() -> argparse.ArgumentParser:
         "--verify-recorded",
         default=None,
         help="Verify recorded benchmark artifact directory or items.jsonl offline",
+    )
+    bench_parser.add_argument(
+        "--delay-s",
+        type=float,
+        default=1.0,
+        help="Inter-request pacing delay in seconds for live free-tier runs (default 1.0)",
+    )
+    bench_parser.add_argument(
+        "--max-retries",
+        type=int,
+        default=3,
+        help="Max retries on 429/502/503/504 with Retry-After backoff (default 3)",
+    )
+    bench_parser.add_argument(
+        "--provider-label",
+        default="custom",
+        help="Human-readable provider label for v3_live benchmark reports",
+    )
+    bench_parser.add_argument(
+        "--allow-custom-host",
+        action="store_true",
+        help="Temporarily allow custom --upstream host during v3_live benchmark",
     )
     bench_parser.add_argument(
         "--json", action="store_true", help="Output summary or verification report as JSON"
@@ -966,6 +988,58 @@ def run_wrap(args: argparse.Namespace) -> int:
     )
 
 
+def run_v3_live_bench(args: argparse.Namespace) -> int:
+    """Execute the Phase 4 multi-provider v3_live benchmark suite (Baseline/Shadow/Active)."""
+    from revlim.bench.live_harness import run_v3_live_benchmark
+    from revlim.bench.schema import dumps_json_strict
+
+    upstream = (args.upstream or "").strip()
+    model = (args.model or "").strip()
+    if not upstream or not model:
+        sys.stderr.write(
+            "v3_live suite requires --upstream <base_url> and --model <model_id>.\n"
+        )
+        return 2
+
+    api_key_env = (args.api_key_env or "OPENROUTER_API_KEY").strip()
+    api_key = os.environ.get(api_key_env, "").strip()
+    run_id = (
+        str(args.run_id).strip()
+        if args.run_id
+        else f"v3live-{datetime.now(tz=UTC).strftime('%Y%m%dT%H%M%SZ')}"
+    )
+    out_dir = (
+        Path(args.output_dir)
+        if args.output_dir
+        else Path("benchmark") / "results" / run_id
+    )
+
+    summary = asyncio.run(
+        run_v3_live_benchmark(
+            upstream_url=upstream,
+            model=model,
+            api_key=api_key,
+            provider_label=str(args.provider_label or "custom"),
+            output_dir=out_dir,
+            delay_s=max(0.0, float(args.delay_s)),
+            max_retries=max(0, int(args.max_retries)),
+            allow_custom_host=bool(args.allow_custom_host),
+        )
+    )
+    if args.json:
+        out = dumps_json_strict(
+            {k: v for k, v in summary.items() if k != "report_markdown"}, indent=2
+        )
+    else:
+        out = (
+            f"{summary['report_markdown']}\n"
+            f"Artifacts written to: {out_dir.resolve()}\n"
+        )
+    sys.stdout.write(scrub_secrets(out) + "\n")
+    sys.stdout.flush()
+    return 0
+
+
 def _configure_stdio_utf8() -> None:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -984,6 +1058,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "serve":
         return run_serve(args)
     if args.command == "bench":
+        if getattr(args, "suite", None) == "v3_live":
+            return run_v3_live_bench(args)
         return run_bench(args)
     if args.command == "init":
         return run_init(args)
