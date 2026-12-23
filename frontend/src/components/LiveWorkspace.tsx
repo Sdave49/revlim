@@ -27,10 +27,67 @@ interface ActiveLiveSession {
   nonce: number;
 }
 
+interface InitialHashAuth {
+  proxyUrl: string;
+  token: string;
+  autoConnect: boolean;
+}
+
+function readInitialHashAuth(): InitialHashAuth {
+  const fallbackUrl = "http://127.0.0.1:18789";
+  if (typeof window === "undefined") {
+    return { proxyUrl: fallbackUrl, token: "", autoConnect: false };
+  }
+  const rawHash = window.location.hash.startsWith("#")
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const params = new URLSearchParams(rawHash);
+  const token = (params.get("token") ?? "").trim();
+  const proxyOverride = (params.get("proxy") ?? "").trim();
+
+  let proxyUrl = fallbackUrl;
+  if (proxyOverride) {
+    const validated = validateLoopbackProxyUrl(proxyOverride);
+    if (validated.ok) {
+      proxyUrl = validated.httpUrl;
+    }
+  } else if (token.length > 0) {
+    const originCheck = validateLoopbackProxyUrl(window.location.origin);
+    if (originCheck.ok) {
+      proxyUrl = originCheck.httpUrl;
+    }
+  }
+  return { proxyUrl, token, autoConnect: token.length > 0 };
+}
+
 export function LiveWorkspace() {
-  const [proxyUrlInput, setProxyUrlInput] = useState("http://127.0.0.1:18789");
-  const [sessionTokenInput, setSessionTokenInput] = useState("");
-  const [activeSession, setActiveSession] = useState<ActiveLiveSession | null>(null);
+  const [initialAuth] = useState<InitialHashAuth>(() => readInitialHashAuth());
+  const [proxyUrlInput, setProxyUrlInput] = useState(initialAuth.proxyUrl);
+  const [sessionTokenInput, setSessionTokenInput] = useState(initialAuth.token);
+  const [activeSession, setActiveSession] = useState<ActiveLiveSession | null>(() =>
+    initialAuth.autoConnect
+      ? { proxyUrl: initialAuth.proxyUrl, token: initialAuth.token, nonce: Date.now() }
+      : null,
+  );
+
+  useEffect(() => {
+    if (!initialAuth.autoConnect || typeof window === "undefined") {
+      return;
+    }
+    const rawHash = window.location.hash.startsWith("#")
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    const params = new URLSearchParams(rawHash);
+    if (params.has("token")) {
+      params.delete("token");
+      const rest = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search + (rest ? `#${rest}` : ""),
+      );
+    }
+  }, [initialAuth.autoConnect]);
   const [connectionState, setConnectionState] = useState<LiveConnectionState>("idle");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [healthStatus, setHealthStatus] = useState<LiveHealthStatus | null>(null);

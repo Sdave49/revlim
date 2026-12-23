@@ -9,12 +9,14 @@ import os
 import re
 import tempfile
 import time
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 from revlim.config import is_loopback_host
+from revlim.proxy.providers import BUILTIN_PROVIDERS
 
 SUPPORTED_TOOLS: tuple[str, ...] = (
     "claude_code",
@@ -40,6 +42,7 @@ class InitPlanItem:
     changed: bool
     diff: str
     error: str | None = None
+    warnings: tuple[str, ...] = ()
     _new_content: str = ""
 
 
@@ -170,7 +173,107 @@ def _render_aider_update(old_text: str, proxy_url: str) -> str:
     return f"{old_text}{sep}{line}\n"
 
 
-def _render_codex_update(old_text: str, proxy_url: str) -> str:
+def detect_shell_env_conflicts(env: dict[str, str] | None = None) -> tuple[str, ...]:
+    """Detect exported shell variables that may override tool configs or hijack loopback."""
+    src = os.environ if env is None else env
+    warnings: list[str] = []
+    for var in ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL"):
+        val = src.get(var, "").strip()
+        if not val:
+            continue
+        host = urlparse(val).hostname or ""
+        if host and not is_loopback_host(host):
+            warnings.append(
+                f"{var} is exported in shell ({host}); it can override saved tool configs."
+            )
+    proxy_vars = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
+    has_sys_proxy = any(src.get(k, "").strip() for k in proxy_vars)
+    if has_sys_proxy:
+        np = (src.get("NO_PROXY") or src.get("no_proxy") or "").lower()
+        if "127.0.0.1" not in np or "localhost" not in np:
+            warnings.append(
+                "HTTP_PROXY/HTTPS_PROXY is set without 127.0.0.1,localhost in NO_PROXY."
+            )
+    return tuple(warnings)
+
+
+def _match_builtin_provider_name(base_url: str) -> str | None:
+    host = (urlparse(base_url).hostname or "").strip().lower()
+    if not host:
+        return None
+    for spec in BUILTIN_PROVIDERS:
+        if spec.name in ("ollama", "lmstudio"):
+            continue
+        if host in spec.hosts:
+            return spec.name
+    return None
+
+
+def _replace_toml_section_key(
+    old_text: str, section_header: str, key: str, new_value: str
+) -> str | None:
+    pat_sec = re.compile(rf"^\[{re.escape(section_header)}\]\s*$", re.MULTILINE)
+    m = pat_sec.search(old_text)
+    if m is None:
+        return None
+    next_sec = _TOML_SECTION_RE.search(old_text, m.end())
+    end_idx = next_sec.start() if next_sec else len(old_text)
+    body = old_text[m.end() : end_idx]
+    pat_key = re.compile(rf"^{re.escape(key)}\s*=.*$", re.MULTILINE)
+    replacement = f'{key} = "{new_value}"'
+    if pat_key.search(body):
+        new_body = pat_key.sub(replacement, body, count=1)
+    else:
+        sep = "" if body.endswith("\n") or not body else "\n"
+        new_body = f"{body}{sep}{replacement}\n"
+    updated = old_text[: m.end()] + new_body + old_text[end_idx:]
+    return updated if updated.endswith("\n") else updated + "\n"
+
+
+def _render_codex_update_with_warnings(
+    old_text: str, proxy_url: str
+) -> tuple[str | None, str | None, tuple[str, ...]]:
+    warnings: list[str] = []
+    if old_text.strip():
+        try:
+            parsed = tomllib.loads(old_text)
+        except tomllib.TOMLDecodeError as exc:
+            return None, f"Invalid TOML ({exc}); refusing to overwrite.", ()
+        active_provider = str(parsed.get("model_provider") or "").strip()
+        providers = parsed.get("model_providers")
+        if active_provider and active_provider != "openai" and isinstance(providers, dict):
+            prov_cfg = providers.get(active_provider)
+            if isinstance(prov_cfg, dict):
+                wire_api = str(prov_cfg.get("wire_api") or "").strip().lower()
+                if wire_api == "chat":
+                    warnings.append(
+                        f'[model_providers.{active_provider}] uses wire_api="chat", '
+                        'which Codex 0.119+ rejects (use wire_api="responses").'
+                    )
+                cur_base = str(prov_cfg.get("base_url") or "").strip()
+                matched = _match_builtin_provider_name(cur_base)
+                if matched:
+                    target = f"{proxy_url}/{matched}/v1"
+                    if cur_base.rstrip("/") == target.rstrip("/"):
+                        return old_text, None, tuple(warnings)
+                    replaced = _replace_toml_section_key(
+                        old_text,
+                        f"model_providers.{active_provider}",
+                        "base_url",
+                        target,
+                    )
+                    if replaced is not None:
+                        return replaced, None, tuple(warnings)
+                else:
+                    cur_host = (urlparse(cur_base).hostname or "").strip().lower()
+                    if cur_host and not is_loopback_host(cur_host):
+                        warnings.append(
+                            f"Custom Codex provider '{active_provider}' ({cur_host}) kept "
+                            f"untouched. Set REVLIM_EXTRA_UPSTREAM_HOSTS={cur_host} and "
+                            f"REVLIM_UPSTREAM_BASE_URL={cur_base} before routing it via RevLim."
+                        )
+                    return old_text, None, tuple(warnings)
+
     line = f'openai_base_url = "{proxy_url}/v1"'
     sec_match = _TOML_SECTION_RE.search(old_text)
     sec_start = sec_match.start() if sec_match else len(old_text)
@@ -178,16 +281,23 @@ def _render_codex_update(old_text: str, proxy_url: str) -> str:
     tail = old_text[sec_start:]
     if _TOML_BASE_RE.search(head):
         updated = f"{_TOML_BASE_RE.sub(line, head, count=1)}{tail}"
-        return updated if updated.endswith("\n") else updated + "\n"
+        return (updated if updated.endswith("\n") else updated + "\n"), None, tuple(warnings)
     if not old_text:
-        return line + "\n"
+        return line + "\n", None, tuple(warnings)
     if not tail:
         sep = "" if head.endswith("\n") else "\n"
-        return f"{head}{sep}{line}\n"
+        return f"{head}{sep}{line}\n", None, tuple(warnings)
     trimmed_head = head.rstrip("\n")
     prefix = f"{trimmed_head}\n{line}\n\n" if trimmed_head else f"{line}\n\n"
     updated = f"{prefix}{tail}"
-    return updated if updated.endswith("\n") else updated + "\n"
+    return (updated if updated.endswith("\n") else updated + "\n"), None, tuple(warnings)
+
+
+def _render_codex_update(old_text: str, proxy_url: str) -> str:
+    updated, err, _ = _render_codex_update_with_warnings(old_text, proxy_url)
+    if err is not None or updated is None:
+        raise ValueError(err or "Failed to update Codex config")
+    return updated
 
 
 def plan_init(
@@ -212,13 +322,19 @@ def plan_init(
         )
         err: str | None = None
         new_text: str | None = None
+        item_warnings: list[str] = []
 
         if tool in ("claude_code", "opencode"):
             new_text, err = _render_json_update(tool, old_text, clean_url)
+            if tool == "claude_code":
+                item_warnings.extend(
+                    w for w in detect_shell_env_conflicts() if "ANTHROPIC_BASE_URL" in w
+                )
         elif tool == "aider":
             new_text = _render_aider_update(old_text, clean_url)
         elif tool == "codex":
-            new_text = _render_codex_update(old_text, clean_url)
+            new_text, err, codex_warns = _render_codex_update_with_warnings(old_text, clean_url)
+            item_warnings.extend(codex_warns)
 
         if err is not None or new_text is None:
             items.append(
@@ -230,6 +346,7 @@ def plan_init(
                     changed=False,
                     diff="",
                     error=err or "Unknown config error",
+                    warnings=tuple(item_warnings),
                 )
             )
             continue
@@ -245,6 +362,7 @@ def plan_init(
                 changed=changed,
                 diff=diff_txt,
                 error=None,
+                warnings=tuple(item_warnings),
                 _new_content=new_text,
             )
         )
@@ -423,6 +541,8 @@ def format_init_preview(result: InitApplyResult) -> str:
         else:
             status = "NO CHANGE"
         lines.append(f"  - {item.tool:<12} | {status} | {item.config_path}")
+        for warn in item.warnings:
+            lines.append(f"      [WARN] {warn}")
         if item.diff:
             lines.append(item.diff.rstrip())
     if result.dry_run and any(i.changed for i in result.items):

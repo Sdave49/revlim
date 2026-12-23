@@ -8,12 +8,14 @@ import json
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from revlim.config import RevLimSettings, get_settings, scrub_secrets
 from revlim.detector import DetectorConfig, Embedder, RevLimDetector
@@ -52,6 +54,23 @@ from revlim.proxy.telemetry import (
 )
 from revlim.routing import FailoverRouter
 
+_UI_STATIC_EXTS: frozenset[str] = frozenset(
+    {".svg", ".png", ".ico", ".webmanifest", ".txt", ".json", ".woff2", ".js", ".css"}
+)
+
+
+def resolve_ui_dist_dir(explicit: Path | None = None) -> Path | None:
+    """Locate bundled wheel UI (_ui_dist) or repo frontend/dist if built."""
+    candidates: list[Path] = []
+    if explicit is not None:
+        candidates.append(explicit)
+    candidates.append(Path(__file__).resolve().parent.parent / "_ui_dist")
+    candidates.append(Path(__file__).resolve().parents[3] / "frontend" / "dist")
+    for cand in candidates:
+        if (cand / "index.html").is_file():
+            return cand.resolve()
+    return None
+
 
 def create_app(
     settings: RevLimSettings | None = None,
@@ -60,6 +79,7 @@ def create_app(
     detector_factory: Callable[[DetectorConfig, Embedder], RevLimDetector] | None = None,
     seatbelt_config: SeatbeltConfig | None = None,
     failover_router: FailoverRouter | None = None,
+    ui_dist_dir: Path | None = None,
 ) -> FastAPI:
     """Create configured pure-ASGI FastAPI proxy application."""
     cfg = settings or get_settings()
@@ -470,6 +490,54 @@ def create_app(
             settings=cfg,
             http_client=http_client,
         )
+
+    # Built-in Control Room UI (mounted before /{provider}/... catch-all)
+    resolved_ui = resolve_ui_dist_dir(ui_dist_dir)
+    if resolved_ui is not None:
+        assets_dir = resolved_ui / "assets"
+        if assets_dir.is_dir():
+            app.mount(
+                "/assets",
+                StaticFiles(directory=str(assets_dir)),
+                name="revlim_ui_assets",
+            )
+
+        @app.get("/", include_in_schema=False)
+        @app.get("/index.html", include_in_schema=False)
+        async def serve_ui_index() -> FileResponse:
+            return FileResponse(
+                resolved_ui / "index.html",
+                headers={
+                    "Cache-Control": "no-store",
+                    "Referrer-Policy": "no-referrer",
+                },
+            )
+
+        @app.get("/{filename}", include_in_schema=False)
+        async def serve_ui_root_asset(filename: str) -> FileResponse:
+            target = (resolved_ui / filename).resolve()
+            if (
+                not target.is_relative_to(resolved_ui)
+                or not target.is_file()
+                or target.suffix.lower() not in _UI_STATIC_EXTS
+            ):
+                raise HTTPException(status_code=404, detail="Not Found")
+            return FileResponse(
+                target,
+                headers={"Referrer-Policy": "no-referrer"},
+            )
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def serve_ui_missing() -> JSONResponse:
+            return JSONResponse(
+                content={
+                    "service": "revlim",
+                    "status": "ok",
+                    "ui": "not_built",
+                    "hint": "Run `npm run build` in frontend/ to enable the Control Room UI.",
+                }
+            )
 
     @app.api_route(
         "/{provider}/{subpath:path}",
