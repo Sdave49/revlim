@@ -242,6 +242,7 @@ class RevLimDetector:
 
         self._step_index: int = 0
         self._est_tokens_total: int = 0
+        self._last_metrics: StepMetrics | None = None
         self._consecutive_strikes: int = 0
         self._passthrough_only: bool = False
         self._fail_open_reason: str | None = None
@@ -260,6 +261,15 @@ class RevLimDetector:
     def est_tokens_total(self) -> int:
         """Return cumulative estimated reasoning tokens processed."""
         return self._est_tokens_total
+
+    @property
+    def last_metrics(self) -> StepMetrics | None:
+        """Return the most recent evaluated StepMetrics, if any."""
+        return self._last_metrics
+
+    def segmenter_delay_report(self) -> dict[str, int | float]:
+        """Return peak buffering delay metrics from the underlying segmenter."""
+        return self._segmenter.delay_report()
 
     @property
     def completed_steps(self) -> int:
@@ -464,6 +474,7 @@ class RevLimDetector:
             decision=decision,
             pca_2d=None if soft_degraded else geom.pca_2d,
         )
+        self._last_metrics = metrics
         return StepEvaluation(
             metrics=metrics,
             passthrough_only=False,

@@ -198,6 +198,11 @@ class RevLimSettings(BaseSettings):
     allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_HOSTS
 
     mode: Literal["observe", "active"] = "active"
+    intervention_policy: Literal["observe", "handoff", "runtime_native"] = "handoff"
+    abstain_on_fallback_embedder: bool = True
+    abstain_on_uncalibrated_format: bool = True
+    enforce_breakeven_gate: bool = False
+    require_verified_model_profile: bool = False
     upstream_base_url: str = DEFAULT_UPSTREAM_BASE_URL
     allowed_upstream_hosts: tuple[str, ...] = DEFAULT_ALLOWED_UPSTREAM_HOSTS
     extra_upstream_hosts: _ExtraHostsType = ()
