@@ -187,7 +187,7 @@ class LexicalStepMetrics:
     surge: bool
     jaccard_max: float
     provisional_answer_seen: bool
-    ner_ratio: float
+    identifier_novelty_ratio: float
     answer_changed: bool
     step_hits: int
     distinct_self_check_phrases: int
@@ -564,14 +564,14 @@ class LexicalAnalyzer:
         else:
             candidate = None
         if step_index <= 0:
-            ner_ratio = 0.0
+            identifier_novelty_ratio = 0.0
             answer_changed = False
         else:
             if step_entities:
                 novel_count = sum(1 for ent in step_entities if ent not in self._seen_entities)
-                ner_ratio = min(1.0, max(0.0, novel_count / len(step_entities)))
+                identifier_novelty_ratio = min(1.0, max(0.0, novel_count / len(step_entities)))
             else:
-                ner_ratio = 0.0
+                identifier_novelty_ratio = 0.0
 
             answer_changed = (
                 candidate is not None
@@ -589,7 +589,7 @@ class LexicalAnalyzer:
             surge=surge,
             jaccard_max=jaccard_max,
             provisional_answer_seen=self._provisional_answer_seen,
-            ner_ratio=ner_ratio,
+            identifier_novelty_ratio=identifier_novelty_ratio,
             answer_changed=answer_changed,
             step_hits=len(matches),
             distinct_self_check_phrases=distinct_self_checks,

@@ -54,7 +54,7 @@ class DetectorConfig:
     loop_breaker_tokens: int = 1200
     soft_budget_ms: float = 15.0
     hard_budget_ms: float = 25.0
-    ner_pivot_threshold: float = 0.35
+    identifier_novelty_pivot_threshold: float = 0.35
     rpdi_surge_threshold: float = DEFAULT_RPDI_SURGE_THRESHOLD
     trailing_words: int = DEFAULT_TRAILING_WORDS
     jaccard_window: int = DEFAULT_JACCARD_WINDOW
@@ -106,7 +106,7 @@ class StepMetrics:
     jaccard_max: float
     q_ratio: float
     k_rev: int
-    ner_ratio: float
+    identifier_novelty_ratio: float
     consecutive_strikes: int
     eval_ms: float
     decision: StepDecision
@@ -125,7 +125,9 @@ class StepMetrics:
             "jaccard_max": _safe_float(self.jaccard_max, default=0.0, low=0.0, high=1.0),
             "q_ratio": _safe_float(self.q_ratio, default=1.0, low=0.0, high=1.0),
             "k_rev": max(0, int(self.k_rev)),
-            "ner_ratio": _safe_float(self.ner_ratio, default=0.0, low=0.0, high=1.0),
+            "identifier_novelty_ratio": _safe_float(
+                self.identifier_novelty_ratio, default=0.0, low=0.0, high=1.0
+            ),
             "consecutive_strikes": max(0, int(self.consecutive_strikes)),
             "eval_ms": _safe_float(self.eval_ms, default=0.0, low=0.0),
             "decision": str(self.decision),
@@ -160,7 +162,7 @@ def build_fail_open_metrics(
         jaccard_max=0.0,
         q_ratio=1.0,
         k_rev=0,
-        ner_ratio=0.0,
+        identifier_novelty_ratio=0.0,
         consecutive_strikes=0,
         eval_ms=_safe_float(eval_ms, default=0.0, low=0.0),
         decision=StepDecision.FAIL_OPEN,
@@ -204,7 +206,7 @@ class StepEvaluation:
     def to_telemetry_envelope(self, *, request_id: str, timestamp_ms: int) -> dict[str, Any]:
         """Build a top-level telemetry envelope conforming to docs/TELEMETRY_SCHEMA.json."""
         return {
-            "schema_version": "1.0.0",
+            "schema_version": "2.0.0",
             "event_type": self.event_type,
             "request_id": request_id,
             "timestamp_ms": max(0, int(timestamp_ms)),
@@ -456,7 +458,7 @@ class RevLimDetector:
             jaccard_max=round(lex.jaccard_max, 6),
             q_ratio=round(geom.q_ratio, 6),
             k_rev=geom.k_rev,
-            ner_ratio=round(lex.ner_ratio, 6),
+            identifier_novelty_ratio=round(lex.identifier_novelty_ratio, 6),
             consecutive_strikes=self._consecutive_strikes,
             eval_ms=round(elapsed, 6),
             decision=decision,
@@ -511,7 +513,10 @@ class RevLimDetector:
         is_pivot = (
             cfg.enable_pivot_protection
             and step_idx >= 1
-            and (lex.ner_ratio >= cfg.ner_pivot_threshold or lex.answer_changed)
+            and (
+                lex.identifier_novelty_ratio >= cfg.identifier_novelty_pivot_threshold
+                or lex.answer_changed
+            )
         )
         if is_pivot:
             had_strikes = self._consecutive_strikes > 0

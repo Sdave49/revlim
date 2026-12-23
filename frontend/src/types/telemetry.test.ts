@@ -38,7 +38,7 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
     jaccard_max: 0.18,
     q_ratio: 0.25,
     k_rev: 0,
-    ner_ratio: 0.1,
+    identifier_novelty_ratio: 0.1,
     consecutive_strikes: 0,
     eval_ms: 1.4,
     decision: "CONTINUE",
@@ -75,7 +75,7 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
   it("accepts all 7 schema event_types cleanly", () => {
     const envelopes: unknown[] = [
       {
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "session_status",
         request_id: "session",
         timestamp_ms: 1,
@@ -89,7 +89,7 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
         },
       },
       {
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "request_started",
         request_id: "req-1",
         timestamp_ms: 2,
@@ -104,21 +104,21 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
         },
       },
       {
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "pivot_protected",
         request_id: "req-1",
         timestamp_ms: 3,
-        payload: { ...validStepPayload, decision: "PIVOT_PROTECTED", ner_ratio: 0.5 },
+        payload: { ...validStepPayload, decision: "PIVOT_PROTECTED", identifier_novelty_ratio: 0.5 },
       },
       {
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "exit_triggered",
         request_id: "req-1",
         timestamp_ms: 4,
         payload: { ...validStepPayload, decision: "CONVERGED_EXIT", consecutive_strikes: 2 },
       },
       {
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "stream_complete",
         request_id: "req-1",
         timestamp_ms: 5,
@@ -154,7 +154,7 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
 
     expect(
       parseTelemetryEnvelope({
-        schema_version: "2.0.0",
+        schema_version: "1.0.0",
         event_type: "step_evaluated",
         request_id: "req-1",
         timestamp_ms: 0,
@@ -164,7 +164,7 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
 
     expect(
       parseTelemetryEnvelope({
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "step_evaluated",
         request_id: "req-1",
         timestamp_ms: 0,
@@ -204,13 +204,13 @@ describe("TELEMETRY_SCHEMA.json contract & runtime parser", () => {
     expect(
       parseStepMetrics({
         ...validStepPayload,
-        ner_ratio: -0.01,
+        identifier_novelty_ratio: -0.01,
       }),
     ).toBeNull();
 
     expect(
       parseTelemetryEnvelope({
-        schema_version: "1.0.0",
+        schema_version: "2.0.0",
         event_type: "step_evaluated",
         request_id: "",
         timestamp_ms: -1,

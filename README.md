@@ -12,7 +12,7 @@ RevLim is a CPU-only local streaming proxy, real-time Control Room, and reproduc
 
 Reasoning models often spend hundreds of extra tokens re-verifying answers they have already found or oscillating between repeated intermediate steps. Fixed token caps cut spend, but they can also sever valid self-correction chains and hurt accuracy.
 
-RevLim monitors the live stream on CPU (<15 ms budget), tracks semantic repetition (`phi_max`), forward progress (`q_ratio`), lexical overlap (`jaccard_max`), and entity novelty (`ner_ratio`), and triggers an early exit when repetition stalls after a provisional answer rather than during a genuine self-correction pivot.
+RevLim monitors the live stream on CPU (15 ms soft / 25 ms hard single-step CPU budget), tracks semantic repetition (`phi_max`), forward progress (`q_ratio`), lexical overlap (`jaccard_max`), and entity novelty (`identifier_novelty_ratio`), and triggers an early exit when repetition stalls after a provisional answer rather than during a genuine self-correction pivot.
 
 ---
 
@@ -43,7 +43,7 @@ Evaluated across **15 items x 3 arms (45 checked, 313 telemetry events)** spanni
 - **`backend/revlim/` (Python 3.13 + FastAPI + Uvicorn + wsproto + NumPy):** Local OpenAI-compatible streaming proxy (`127.0.0.1:18789`), CPU-only semantic geometry and lexical detector, pivot protection, fail-open latency guards, WebSocket telemetry broadcast, and deterministic 3-arm benchmark runner with `--verify-recorded` integrity checks.
 - **`frontend/` (React + TypeScript + Vite):** Control Room UI with custom SVG visualizations:
   - **2D PCA Trajectory** - maps reasoning steps in 2D semantic space so loops and pivots are easy to inspect.
-  - **Reasoning Dynamics Timeline** - overlays `phi_max`, `q_ratio`, `jaccard_max`, `ner_ratio`, the `0.35` NER pivot threshold, and per-step CPU `eval_ms`.
+  - **Reasoning Dynamics Timeline** - overlays `phi_max`, `q_ratio`, `jaccard_max`, `identifier_novelty_ratio`, the `0.35` NER pivot threshold, and per-step CPU `eval_ms`.
   - **Pareto Frontier & Collapsible Engineer Inspector** - compares 3-arm accuracy vs. token savings with expandable raw telemetry and event logs.
 - **Dual Build Targets:**
   - `npm --prefix frontend run build` (`dist/`) - full Control Room with `LiveWorkspace` for local `revlim serve` streams.

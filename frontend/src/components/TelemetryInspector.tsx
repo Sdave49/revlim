@@ -78,8 +78,8 @@ function StepDetailGrid({ step }: { step: StepMetrics }) {
           <dd className="mono-tabular">{step.jaccard_max.toFixed(4)}</dd>
         </div>
         <div>
-          <dt>ner_ratio</dt>
-          <dd className="mono-tabular">{step.ner_ratio.toFixed(4)}</dd>
+          <dt>identifier_novelty_ratio</dt>
+          <dd className="mono-tabular">{step.identifier_novelty_ratio.toFixed(4)}</dd>
         </div>
         <div>
           <dt>rpdi_lex</dt>
@@ -220,7 +220,7 @@ export function TelemetryInspector({
                       summary = `bind=${ev.payload.bind}`;
                     } else {
                       const m = ev.payload;
-                      summary = `S${m.step_index} · ${m.decision} · phi=${m.phi_max.toFixed(3)} · q=${m.q_ratio.toFixed(3)} · ner=${m.ner_ratio.toFixed(3)} · ${m.eval_ms.toFixed(2)}ms`;
+                      summary = `S${m.step_index} · ${m.decision} · phi=${m.phi_max.toFixed(3)} · q=${m.q_ratio.toFixed(3)} · id_nov=${m.identifier_novelty_ratio.toFixed(3)} · ${m.eval_ms.toFixed(2)}ms`;
                       pillClass = decisionBadgeClass(m.decision);
                       dotClass = decisionDotClass(pillClass);
                     }

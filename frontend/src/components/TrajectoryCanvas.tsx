@@ -304,14 +304,14 @@ export function TrajectoryCanvas({
   const qCoords = steps.map(
     (s) => [projectStepX(s.step_index), projectUnitY(s.q_ratio)] as const,
   );
-  const nerCoords = steps.map(
-    (s) => [projectStepX(s.step_index), projectUnitY(s.ner_ratio)] as const,
+  const noveltyCoords = steps.map(
+    (s) => [projectStepX(s.step_index), projectUnitY(s.identifier_novelty_ratio)] as const,
   );
 
   const phiPathD = buildSafeSvgPath(phiCoords);
   const jaccardPathD = buildSafeSvgPath(jaccardCoords);
   const qPathD = buildSafeSvgPath(qCoords);
-  const nerPathD = buildSafeSvgPath(nerCoords);
+  const noveltyPathD = buildSafeSvgPath(noveltyCoords);
 
   const pivotThresholdY = projectUnitY(0.35);
   const softBudgetY = finiteOr(
@@ -564,7 +564,7 @@ export function TrajectoryCanvas({
               Phase-space traces (<code className="mono-inline">phi_max</code>,{" "}
               <code className="mono-inline">q_ratio</code>,{" "}
               <code className="mono-inline">jaccard_max</code>,{" "}
-              <code className="mono-inline">ner_ratio</code>,{" "}
+              <code className="mono-inline">identifier_novelty_ratio</code>,{" "}
               <code className="mono-inline">eval_ms</code>) populate as steps evaluate.
             </p>
           </div>
@@ -700,9 +700,9 @@ export function TrajectoryCanvas({
                   strokeWidth={1.8}
                 />
               )}
-              {nerPathD && (
+              {noveltyPathD && (
                 <path
-                  d={nerPathD}
+                  d={noveltyPathD}
                   className="svg-series-line"
                   fill="none"
                   stroke="#A855F7"
@@ -814,7 +814,7 @@ export function TrajectoryCanvas({
                 const phiY = projectUnitY(s.phi_max);
                 const phiVal = finiteOr(s.phi_max, 0);
                 const qVal = finiteOr(s.q_ratio, 0);
-                const nerVal = finiteOr(s.ner_ratio, 0);
+                const noveltyVal = finiteOr(s.identifier_novelty_ratio, 0);
 
                 return (
                   <g
@@ -845,7 +845,7 @@ export function TrajectoryCanvas({
                       strokeWidth={1.2}
                     />
                     <title>
-                      {`Step ${s.step_index} \u00B7 ${s.decision} \u00B7 phi=${phiVal.toFixed(3)} \u00B7 q=${qVal.toFixed(3)} \u00B7 ner=${nerVal.toFixed(3)} \u00B7 ${formatMs(evalMs)}`}
+                      {`Step ${s.step_index} \u00B7 ${s.decision} \u00B7 phi=${phiVal.toFixed(3)} \u00B7 q=${qVal.toFixed(3)} \u00B7 id_nov=${noveltyVal.toFixed(3)} \u00B7 ${formatMs(evalMs)}`}
                     </title>
                   </g>
                 );
@@ -863,7 +863,7 @@ export function TrajectoryCanvas({
                 <i className="dot" style={{ background: "#38BDF8" }} /> jaccard_max
               </span>
               <span>
-                <i className="dot" style={{ background: "#A855F7" }} /> ner_ratio (pivot)
+                <i className="dot" style={{ background: "#A855F7" }} /> identifier_novelty_ratio (pivot)
               </span>
             </div>
 

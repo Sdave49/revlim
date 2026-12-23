@@ -159,6 +159,9 @@ def collect_doctor_report() -> dict[str, Any]:
     session_token_bits = 0
     offline_tier0 = False
     uvicorn_http = "h11"
+    embedder_status: dict[str, Any] = {}
+    embedder_ok = True
+    embedder_error: str | None = None
 
     try:
         settings = RevLimSettings()
@@ -171,6 +174,41 @@ def collect_doctor_report() -> dict[str, Any]:
         uvicorn_http = settings.uvicorn_http
     except ValidationError as exc:
         config_error = scrub_secrets(str(exc))
+
+    from revlim.detector.embedder import (
+        Embedder,
+        EmbedderLoadError,
+        get_embedder_backend_preference,
+    )
+
+    try:
+        emb_pref = get_embedder_backend_preference()
+        emb = Embedder(
+            offline_tier0=offline_tier0,
+            backend_preference=emb_pref,
+        )
+        try:
+            emb.preload(allow_network=False)
+            embedder_status = emb.status()
+        except EmbedderLoadError as exc:
+            embedder_ok = False
+            embedder_error = scrub_secrets(str(exc))
+            embedder_status = {**emb.status(), "active_backend": "none"}
+    except ValueError as exc:
+        embedder_ok = False
+        embedder_error = scrub_secrets(str(exc))
+        embedder_status = {
+            "requested_backend": "invalid",
+            "active_backend": "none",
+            "model_name": None,
+            "configured_model_name": None,
+            "model_version": None,
+            "active_dim": 0,
+            "load_status": "invalid_config",
+            "fallback_reason": embedder_error,
+            "offline_tier0": offline_tier0,
+            "is_preloaded": False,
+        }
 
     from revlim.cli_init import detect_shell_env_conflicts
     from revlim.proxy.app import resolve_ui_dist_dir
@@ -198,6 +236,7 @@ def collect_doctor_report() -> dict[str, Any]:
         and gil_enabled
         and starlette_ipv6_ready
         and config_error is None
+        and embedder_ok
         and loopback_only
         and session_token_bits >= 256
         and schema_valid
@@ -221,6 +260,10 @@ def collect_doctor_report() -> dict[str, Any]:
         "loopback_only": loopback_only,
         "session_token_bits": session_token_bits,
         "offline_tier0": offline_tier0,
+        "embedder_backend": embedder_status.get("active_backend", "unknown"),
+        "embedder_ok": embedder_ok,
+        "embedder_status": embedder_status,
+        "embedder_error": embedder_error,
         "telemetry_schema_valid": schema_valid,
         "telemetry_schema_id": schema_id,
         "openrouter_api_key_present": bool(os.environ.get("OPENROUTER_API_KEY")),
@@ -260,10 +303,29 @@ def format_doctor_text(report: dict[str, Any]) -> str:
         ),
         f"  Built-in UI dist available: {report.get('ui_dist_available', False)}",
     ]
+    emb_st = report.get("embedder_status") or {}
+    if emb_st:
+        lines.append(
+            f"  Embedder backend: {emb_st.get('active_backend', 'unknown')} "
+            f"(requested={emb_st.get('requested_backend', 'auto')}, "
+            f"dim={emb_st.get('active_dim', 0)}, "
+            f"status={emb_st.get('load_status', 'unknown')})"
+        )
+        if emb_st.get("model_name"):
+            lines.append(
+                f"  Embedder model: {emb_st['model_name']} "
+                f"(version={emb_st.get('model_version') or 'unknown'})"
+            )
+        if emb_st.get("fallback_reason"):
+            lines.append(
+                f"  [WARN] Embedder fallback/reason: {emb_st['fallback_reason']}"
+            )
     for warn in report.get("env_warnings") or []:
         lines.append(f"  [WARN] {warn}")
     if report.get("config_error"):
         lines.append(f"  Config error: {report['config_error']}")
+    if report.get("embedder_error"):
+        lines.append(f"  Embedder error: {report['embedder_error']}")
     return "\n".join(lines)
 
 

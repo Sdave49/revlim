@@ -27,7 +27,7 @@ function makeStep(stepIndex: number, overrides: Partial<StepMetrics> = {}): Step
     jaccard_max: 0.15,
     q_ratio: 0.8,
     k_rev: 0,
-    ner_ratio: 0.12,
+    identifier_novelty_ratio: 0.12,
     consecutive_strikes: 0,
     eval_ms: 0.9,
     decision: "CONTINUE",
@@ -184,7 +184,7 @@ describe("telemetryStore reducer & deterministic replay", () => {
       makeRequestStarted("req-scrub"),
       makeStepEnvelope("req-scrub", 0),
       makeStepEnvelope("req-scrub", 1, { decision: "STRIKE_RECORDED", consecutive_strikes: 1 }),
-      makeStepEnvelope("req-scrub", 2, { decision: "PIVOT_PROTECTED", consecutive_strikes: 0, ner_ratio: 0.6 }),
+      makeStepEnvelope("req-scrub", 2, { decision: "PIVOT_PROTECTED", consecutive_strikes: 0, identifier_novelty_ratio: 0.6 }),
       makeStepEnvelope("req-scrub", 3, { decision: "CONVERGED_EXIT", consecutive_strikes: 2 }),
     ];
 

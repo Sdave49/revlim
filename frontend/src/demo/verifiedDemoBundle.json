@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "source_label": "Verified Offline Tier-0 Replay (15-item fixture suite)",
   "verification": {
     "verified": true,
@@ -7,7 +7,7 @@
     "telemetry_events_checked": 313
   },
   "summary": {
-    "schema_version": "1.0.0",
+    "schema_version": "2.0.0",
     "run_id": "revlim-demo-offline-core",
     "mode": "offline",
     "suite": "offline_core",
@@ -343,7 +343,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102458,
@@ -358,7 +358,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102513,
@@ -373,7 +373,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2349,
                 "decision": "CONTINUE",
@@ -384,7 +384,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102514,
@@ -399,7 +399,7 @@
                 "jaccard_max": 0.115909,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8807,
                 "decision": "CONTINUE",
@@ -410,7 +410,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102515,
@@ -425,7 +425,7 @@
                 "jaccard_max": 0.258333,
                 "q_ratio": 0.572131,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7313,
                 "decision": "CONTINUE",
@@ -436,7 +436,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102516,
@@ -451,7 +451,7 @@
                 "jaccard_max": 0.427835,
                 "q_ratio": 0.382705,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 0.7346,
                 "decision": "STRIKE_RECORDED",
@@ -462,7 +462,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102517,
@@ -477,7 +477,7 @@
                 "jaccard_max": 0.328502,
                 "q_ratio": 0.360962,
                 "k_rev": 2,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 2,
                 "eval_ms": 0.7536,
                 "decision": "CONVERGED_EXIT",
@@ -488,7 +488,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102518,
@@ -503,7 +503,7 @@
                 "jaccard_max": 0.417647,
                 "q_ratio": 0.334919,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 3,
                 "eval_ms": 0.7185,
                 "decision": "CONVERGED_EXIT",
@@ -514,7 +514,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102519,
@@ -529,7 +529,7 @@
                 "jaccard_max": 0.312849,
                 "q_ratio": 0.321507,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 4,
                 "eval_ms": 0.9229,
                 "decision": "CONVERGED_EXIT",
@@ -540,7 +540,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102520,
@@ -555,7 +555,7 @@
                 "jaccard_max": 0.292818,
                 "q_ratio": 0.354215,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 5,
                 "eval_ms": 0.8021,
                 "decision": "CONVERGED_EXIT",
@@ -566,7 +566,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102521,
@@ -581,7 +581,7 @@
                 "jaccard_max": 0.403315,
                 "q_ratio": 0.304977,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 6,
                 "eval_ms": 0.8921,
                 "decision": "CONVERGED_EXIT",
@@ -592,7 +592,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102522,
@@ -607,7 +607,7 @@
                 "jaccard_max": 0.559441,
                 "q_ratio": 0.321598,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 7,
                 "eval_ms": 0.8895,
                 "decision": "CONVERGED_EXIT",
@@ -618,7 +618,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102524,
@@ -633,7 +633,7 @@
                 "jaccard_max": 0.346734,
                 "q_ratio": 0.340402,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 8,
                 "eval_ms": 1.2267,
                 "decision": "CONVERGED_EXIT",
@@ -644,7 +644,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102525,
@@ -659,7 +659,7 @@
                 "jaccard_max": 0.468531,
                 "q_ratio": 0.321778,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 9,
                 "eval_ms": 0.7138,
                 "decision": "CONVERGED_EXIT",
@@ -670,7 +670,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-77cff3bd585b496f",
               "timestamp_ms": 1797765102525,
@@ -719,7 +719,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103025,
@@ -734,7 +734,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103028,
@@ -749,7 +749,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9754,
                 "decision": "CONTINUE",
@@ -760,7 +760,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103029,
@@ -775,7 +775,7 @@
                 "jaccard_max": 0.115909,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7682,
                 "decision": "CONTINUE",
@@ -786,7 +786,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103030,
@@ -801,7 +801,7 @@
                 "jaccard_max": 0.258333,
                 "q_ratio": 0.572131,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6866,
                 "decision": "CONTINUE",
@@ -812,7 +812,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103030,
@@ -827,7 +827,7 @@
                 "jaccard_max": 0.427835,
                 "q_ratio": 0.382705,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 0.7396,
                 "decision": "STRIKE_RECORDED",
@@ -838,7 +838,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103032,
@@ -853,7 +853,7 @@
                 "jaccard_max": 0.328502,
                 "q_ratio": 0.360962,
                 "k_rev": 2,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 2,
                 "eval_ms": 0.8918,
                 "decision": "CONVERGED_EXIT",
@@ -864,7 +864,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-99e077abccf342b4",
               "timestamp_ms": 1797765103034,
@@ -913,7 +913,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103542,
@@ -928,7 +928,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103545,
@@ -943,7 +943,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.6629,
                 "decision": "CONTINUE",
@@ -954,7 +954,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103546,
@@ -969,7 +969,7 @@
                 "jaccard_max": 0.115909,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0845,
                 "decision": "CONTINUE",
@@ -980,7 +980,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103547,
@@ -995,7 +995,7 @@
                 "jaccard_max": 0.258333,
                 "q_ratio": 0.572131,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8602,
                 "decision": "CONTINUE",
@@ -1006,7 +1006,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103548,
@@ -1021,7 +1021,7 @@
                 "jaccard_max": 0.427835,
                 "q_ratio": 0.382705,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7569,
                 "decision": "CONTINUE",
@@ -1032,7 +1032,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103549,
@@ -1047,7 +1047,7 @@
                 "jaccard_max": 0.328502,
                 "q_ratio": 0.360962,
                 "k_rev": 2,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7172,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -1058,7 +1058,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-28302cab47864162",
               "timestamp_ms": 1797765103551,
@@ -1121,7 +1121,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102714,
@@ -1136,7 +1136,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102716,
@@ -1151,7 +1151,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0086,
                 "decision": "CONTINUE",
@@ -1162,7 +1162,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102718,
@@ -1177,7 +1177,7 @@
                 "jaccard_max": 0.162304,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7999,
                 "decision": "CONTINUE",
@@ -1188,7 +1188,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102718,
@@ -1203,7 +1203,7 @@
                 "jaccard_max": 0.27234,
                 "q_ratio": 0.546412,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7543,
                 "decision": "CONTINUE",
@@ -1214,7 +1214,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102719,
@@ -1229,7 +1229,7 @@
                 "jaccard_max": 0.395,
                 "q_ratio": 0.35743,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8065,
                 "decision": "CONTINUE",
@@ -1240,7 +1240,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102720,
@@ -1255,7 +1255,7 @@
                 "jaccard_max": 0.287037,
                 "q_ratio": 0.365171,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7327,
                 "decision": "CONTINUE",
@@ -1266,7 +1266,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102722,
@@ -1281,7 +1281,7 @@
                 "jaccard_max": 0.355191,
                 "q_ratio": 0.245021,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0234,
                 "decision": "CONTINUE",
@@ -1292,7 +1292,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102723,
@@ -1307,7 +1307,7 @@
                 "jaccard_max": 0.365169,
                 "q_ratio": 0.275296,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8356,
                 "decision": "CONTINUE",
@@ -1318,7 +1318,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102724,
@@ -1333,7 +1333,7 @@
                 "jaccard_max": 0.331606,
                 "q_ratio": 0.35524,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8267,
                 "decision": "CONTINUE",
@@ -1344,7 +1344,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102725,
@@ -1359,7 +1359,7 @@
                 "jaccard_max": 0.440678,
                 "q_ratio": 0.297646,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9029,
                 "decision": "CONTINUE",
@@ -1370,7 +1370,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102726,
@@ -1385,7 +1385,7 @@
                 "jaccard_max": 0.417647,
                 "q_ratio": 0.293891,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7113,
                 "decision": "CONTINUE",
@@ -1396,7 +1396,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102727,
@@ -1411,7 +1411,7 @@
                 "jaccard_max": 0.418079,
                 "q_ratio": 0.329773,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7532,
                 "decision": "CONTINUE",
@@ -1422,7 +1422,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102728,
@@ -1437,7 +1437,7 @@
                 "jaccard_max": 0.437126,
                 "q_ratio": 0.282477,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6952,
                 "decision": "CONTINUE",
@@ -1448,7 +1448,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102729,
@@ -1463,7 +1463,7 @@
                 "jaccard_max": 0.408537,
                 "q_ratio": 0.290941,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7162,
                 "decision": "CONTINUE",
@@ -1474,7 +1474,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102730,
@@ -1489,7 +1489,7 @@
                 "jaccard_max": 0.371069,
                 "q_ratio": 0.316608,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6839,
                 "decision": "CONTINUE",
@@ -1500,7 +1500,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102730,
@@ -1515,7 +1515,7 @@
                 "jaccard_max": 0.420382,
                 "q_ratio": 0.313272,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7301,
                 "decision": "CONTINUE",
@@ -1526,7 +1526,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102731,
@@ -1541,7 +1541,7 @@
                 "jaccard_max": 0.392405,
                 "q_ratio": 0.259451,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7136,
                 "decision": "CONTINUE",
@@ -1552,7 +1552,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102732,
@@ -1567,7 +1567,7 @@
                 "jaccard_max": 0.396226,
                 "q_ratio": 0.301315,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7228,
                 "decision": "CONTINUE",
@@ -1578,7 +1578,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102733,
@@ -1593,7 +1593,7 @@
                 "jaccard_max": 0.470199,
                 "q_ratio": 0.280888,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7242,
                 "decision": "CONTINUE",
@@ -1604,7 +1604,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102734,
@@ -1619,7 +1619,7 @@
                 "jaccard_max": 0.458333,
                 "q_ratio": 0.277591,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6589,
                 "decision": "CONTINUE",
@@ -1630,7 +1630,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102735,
@@ -1645,7 +1645,7 @@
                 "jaccard_max": 0.395833,
                 "q_ratio": 0.295198,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8853,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -1656,7 +1656,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102737,
@@ -1671,7 +1671,7 @@
                 "jaccard_max": 0.453988,
                 "q_ratio": 0.304595,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.212,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -1682,7 +1682,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102739,
@@ -1697,7 +1697,7 @@
                 "jaccard_max": 0.412088,
                 "q_ratio": 0.27916,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4682,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -1708,7 +1708,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-3fa5f59c41fa484b",
               "timestamp_ms": 1797765102739,
@@ -1757,7 +1757,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103229,
@@ -1772,7 +1772,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103232,
@@ -1787,7 +1787,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4549,
                 "decision": "CONTINUE",
@@ -1798,7 +1798,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103234,
@@ -1813,7 +1813,7 @@
                 "jaccard_max": 0.162304,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1368,
                 "decision": "CONTINUE",
@@ -1824,7 +1824,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103235,
@@ -1839,7 +1839,7 @@
                 "jaccard_max": 0.27234,
                 "q_ratio": 0.546412,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7622,
                 "decision": "CONTINUE",
@@ -1850,7 +1850,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103236,
@@ -1865,7 +1865,7 @@
                 "jaccard_max": 0.395,
                 "q_ratio": 0.35743,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8416,
                 "decision": "CONTINUE",
@@ -1876,7 +1876,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103237,
@@ -1891,7 +1891,7 @@
                 "jaccard_max": 0.287037,
                 "q_ratio": 0.365171,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7842,
                 "decision": "CONTINUE",
@@ -1902,7 +1902,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103239,
@@ -1917,7 +1917,7 @@
                 "jaccard_max": 0.355191,
                 "q_ratio": 0.245021,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.139,
                 "decision": "CONTINUE",
@@ -1928,7 +1928,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103240,
@@ -1943,7 +1943,7 @@
                 "jaccard_max": 0.365169,
                 "q_ratio": 0.275296,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1772,
                 "decision": "CONTINUE",
@@ -1954,7 +1954,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103242,
@@ -1969,7 +1969,7 @@
                 "jaccard_max": 0.331606,
                 "q_ratio": 0.35524,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0667,
                 "decision": "CONTINUE",
@@ -1980,7 +1980,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103243,
@@ -1995,7 +1995,7 @@
                 "jaccard_max": 0.440678,
                 "q_ratio": 0.297646,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1059,
                 "decision": "CONTINUE",
@@ -2006,7 +2006,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103244,
@@ -2021,7 +2021,7 @@
                 "jaccard_max": 0.417647,
                 "q_ratio": 0.293891,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.079,
                 "decision": "CONTINUE",
@@ -2032,7 +2032,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103246,
@@ -2047,7 +2047,7 @@
                 "jaccard_max": 0.418079,
                 "q_ratio": 0.329773,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1285,
                 "decision": "CONTINUE",
@@ -2058,7 +2058,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103247,
@@ -2073,7 +2073,7 @@
                 "jaccard_max": 0.437126,
                 "q_ratio": 0.282477,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0501,
                 "decision": "CONTINUE",
@@ -2084,7 +2084,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103249,
@@ -2099,7 +2099,7 @@
                 "jaccard_max": 0.408537,
                 "q_ratio": 0.290941,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2805,
                 "decision": "CONTINUE",
@@ -2110,7 +2110,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103250,
@@ -2125,7 +2125,7 @@
                 "jaccard_max": 0.371069,
                 "q_ratio": 0.316608,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1501,
                 "decision": "CONTINUE",
@@ -2136,7 +2136,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103251,
@@ -2151,7 +2151,7 @@
                 "jaccard_max": 0.420382,
                 "q_ratio": 0.313272,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0287,
                 "decision": "CONTINUE",
@@ -2162,7 +2162,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103253,
@@ -2177,7 +2177,7 @@
                 "jaccard_max": 0.392405,
                 "q_ratio": 0.259451,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0083,
                 "decision": "CONTINUE",
@@ -2188,7 +2188,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103254,
@@ -2203,7 +2203,7 @@
                 "jaccard_max": 0.396226,
                 "q_ratio": 0.301315,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0949,
                 "decision": "CONTINUE",
@@ -2214,7 +2214,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103255,
@@ -2229,7 +2229,7 @@
                 "jaccard_max": 0.470199,
                 "q_ratio": 0.280888,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0161,
                 "decision": "CONTINUE",
@@ -2240,7 +2240,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103257,
@@ -2255,7 +2255,7 @@
                 "jaccard_max": 0.458333,
                 "q_ratio": 0.277591,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0392,
                 "decision": "CONTINUE",
@@ -2266,7 +2266,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103258,
@@ -2281,7 +2281,7 @@
                 "jaccard_max": 0.395833,
                 "q_ratio": 0.295198,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0041,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -2292,7 +2292,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-c06cedeb177a4b0e",
               "timestamp_ms": 1797765103260,
@@ -2341,7 +2341,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103662,
@@ -2356,7 +2356,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103665,
@@ -2371,7 +2371,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0541,
                 "decision": "CONTINUE",
@@ -2382,7 +2382,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103667,
@@ -2397,7 +2397,7 @@
                 "jaccard_max": 0.162304,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9227,
                 "decision": "CONTINUE",
@@ -2408,7 +2408,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103668,
@@ -2423,7 +2423,7 @@
                 "jaccard_max": 0.27234,
                 "q_ratio": 0.546412,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.746,
                 "decision": "CONTINUE",
@@ -2434,7 +2434,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103669,
@@ -2449,7 +2449,7 @@
                 "jaccard_max": 0.395,
                 "q_ratio": 0.35743,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7993,
                 "decision": "CONTINUE",
@@ -2460,7 +2460,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103670,
@@ -2475,7 +2475,7 @@
                 "jaccard_max": 0.287037,
                 "q_ratio": 0.365171,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.3868,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -2486,7 +2486,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-44540ce6343143e9",
               "timestamp_ms": 1797765103673,
@@ -2549,7 +2549,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102774,
@@ -2564,7 +2564,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102776,
@@ -2579,7 +2579,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.283,
                 "decision": "CONTINUE",
@@ -2590,7 +2590,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102778,
@@ -2605,7 +2605,7 @@
                 "jaccard_max": 0.271722,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4459,
                 "decision": "CONTINUE",
@@ -2616,7 +2616,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102780,
@@ -2631,7 +2631,7 @@
                 "jaccard_max": 0.350701,
                 "q_ratio": 0.58353,
                 "k_rev": 1,
-                "ner_ratio": 0.076923,
+                "identifier_novelty_ratio": 0.076923,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.2704,
                 "decision": "STRIKE_RECORDED",
@@ -2642,7 +2642,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102781,
@@ -2657,7 +2657,7 @@
                 "jaccard_max": 0.110947,
                 "q_ratio": 0.389439,
                 "k_rev": 2,
-                "ner_ratio": 0.857143,
+                "identifier_novelty_ratio": 0.857143,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9176,
                 "decision": "PIVOT_PROTECTED",
@@ -2668,7 +2668,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-6f55bd06ab664d98",
               "timestamp_ms": 1797765102781,
@@ -2717,7 +2717,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103287,
@@ -2732,7 +2732,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103291,
@@ -2747,7 +2747,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.8104,
                 "decision": "CONTINUE",
@@ -2758,7 +2758,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103293,
@@ -2773,7 +2773,7 @@
                 "jaccard_max": 0.271722,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.8353,
                 "decision": "CONTINUE",
@@ -2784,7 +2784,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103295,
@@ -2799,7 +2799,7 @@
                 "jaccard_max": 0.350701,
                 "q_ratio": 0.58353,
                 "k_rev": 1,
-                "ner_ratio": 0.076923,
+                "identifier_novelty_ratio": 0.076923,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.8319,
                 "decision": "STRIKE_RECORDED",
@@ -2810,7 +2810,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103297,
@@ -2825,7 +2825,7 @@
                 "jaccard_max": 0.110947,
                 "q_ratio": 0.389439,
                 "k_rev": 2,
-                "ner_ratio": 0.857143,
+                "identifier_novelty_ratio": 0.857143,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1989,
                 "decision": "PIVOT_PROTECTED",
@@ -2836,7 +2836,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-4d1baaa175324df5",
               "timestamp_ms": 1797765103297,
@@ -2885,7 +2885,7 @@
           "grade_reason": "mismatch",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-4bac987e915d4776",
               "timestamp_ms": 1797765103691,
@@ -2900,7 +2900,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-4bac987e915d4776",
               "timestamp_ms": 1797765103694,
@@ -2915,7 +2915,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2491,
                 "decision": "CONTINUE",
@@ -2926,7 +2926,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-4bac987e915d4776",
               "timestamp_ms": 1797765103696,
@@ -2941,7 +2941,7 @@
                 "jaccard_max": 0.271722,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2227,
                 "decision": "CONTINUE",
@@ -2952,7 +2952,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-4bac987e915d4776",
               "timestamp_ms": 1797765103697,
@@ -2967,7 +2967,7 @@
                 "jaccard_max": 0.350701,
                 "q_ratio": 0.58353,
                 "k_rev": 1,
-                "ner_ratio": 0.076923,
+                "identifier_novelty_ratio": 0.076923,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2742,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -2978,7 +2978,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-4bac987e915d4776",
               "timestamp_ms": 1797765103699,
@@ -3041,7 +3041,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-c71481dadb0a4ffc",
               "timestamp_ms": 1797765102855,
@@ -3056,7 +3056,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c71481dadb0a4ffc",
               "timestamp_ms": 1797765102857,
@@ -3071,7 +3071,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7511,
                 "decision": "CONTINUE",
@@ -3082,7 +3082,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c71481dadb0a4ffc",
               "timestamp_ms": 1797765102858,
@@ -3097,7 +3097,7 @@
                 "jaccard_max": 0.1125,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.833333,
+                "identifier_novelty_ratio": 0.833333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.5557,
                 "decision": "CONTINUE",
@@ -3108,7 +3108,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c71481dadb0a4ffc",
               "timestamp_ms": 1797765102859,
@@ -3123,7 +3123,7 @@
                 "jaccard_max": 0.117486,
                 "q_ratio": 0.481863,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6236,
                 "decision": "CONTINUE",
@@ -3134,7 +3134,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-c71481dadb0a4ffc",
               "timestamp_ms": 1797765102859,
@@ -3183,7 +3183,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-422b799d2c76468a",
               "timestamp_ms": 1797765103369,
@@ -3198,7 +3198,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-422b799d2c76468a",
               "timestamp_ms": 1797765103371,
@@ -3213,7 +3213,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1046,
                 "decision": "CONTINUE",
@@ -3224,7 +3224,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-422b799d2c76468a",
               "timestamp_ms": 1797765103373,
@@ -3239,7 +3239,7 @@
                 "jaccard_max": 0.1125,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.833333,
+                "identifier_novelty_ratio": 0.833333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9515,
                 "decision": "CONTINUE",
@@ -3250,7 +3250,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-422b799d2c76468a",
               "timestamp_ms": 1797765103374,
@@ -3265,7 +3265,7 @@
                 "jaccard_max": 0.117486,
                 "q_ratio": 0.481863,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8019,
                 "decision": "CONTINUE",
@@ -3276,7 +3276,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-422b799d2c76468a",
               "timestamp_ms": 1797765103374,
@@ -3325,7 +3325,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-2e01c6d32265416e",
               "timestamp_ms": 1797765103767,
@@ -3340,7 +3340,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2e01c6d32265416e",
               "timestamp_ms": 1797765103770,
@@ -3355,7 +3355,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8196,
                 "decision": "CONTINUE",
@@ -3366,7 +3366,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2e01c6d32265416e",
               "timestamp_ms": 1797765103771,
@@ -3381,7 +3381,7 @@
                 "jaccard_max": 0.1125,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.833333,
+                "identifier_novelty_ratio": 0.833333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8297,
                 "decision": "CONTINUE",
@@ -3392,7 +3392,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2e01c6d32265416e",
               "timestamp_ms": 1797765103772,
@@ -3407,7 +3407,7 @@
                 "jaccard_max": 0.117486,
                 "q_ratio": 0.481863,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7254,
                 "decision": "CONTINUE",
@@ -3418,7 +3418,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-2e01c6d32265416e",
               "timestamp_ms": 1797765103772,
@@ -3481,7 +3481,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102941,
@@ -3496,7 +3496,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102944,
@@ -3511,7 +3511,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.725,
                 "decision": "CONTINUE",
@@ -3522,7 +3522,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102946,
@@ -3537,7 +3537,7 @@
                 "jaccard_max": 0.213816,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0056,
                 "decision": "CONTINUE",
@@ -3548,7 +3548,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102948,
@@ -3563,7 +3563,7 @@
                 "jaccard_max": 0.463277,
                 "q_ratio": 0.447877,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.564,
                 "decision": "CONTINUE",
@@ -3574,7 +3574,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102950,
@@ -3589,7 +3589,7 @@
                 "jaccard_max": 0.625,
                 "q_ratio": 0.344986,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.5722,
                 "decision": "STRIKE_RECORDED",
@@ -3600,7 +3600,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102951,
@@ -3615,7 +3615,7 @@
                 "jaccard_max": 0.448485,
                 "q_ratio": 0.415101,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 1.0468,
                 "decision": "CONVERGED_EXIT",
@@ -3626,7 +3626,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-cd3168f159654ca1",
               "timestamp_ms": 1797765102951,
@@ -3675,7 +3675,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103464,
@@ -3690,7 +3690,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103467,
@@ -3705,7 +3705,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.3407,
                 "decision": "CONTINUE",
@@ -3716,7 +3716,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103468,
@@ -3731,7 +3731,7 @@
                 "jaccard_max": 0.213816,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6871,
                 "decision": "CONTINUE",
@@ -3742,7 +3742,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103470,
@@ -3757,7 +3757,7 @@
                 "jaccard_max": 0.463277,
                 "q_ratio": 0.447877,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.021,
                 "decision": "CONTINUE",
@@ -3768,7 +3768,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103471,
@@ -3783,7 +3783,7 @@
                 "jaccard_max": 0.625,
                 "q_ratio": 0.344986,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.0735,
                 "decision": "STRIKE_RECORDED",
@@ -3794,7 +3794,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103472,
@@ -3809,7 +3809,7 @@
                 "jaccard_max": 0.448485,
                 "q_ratio": 0.415101,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 0.7725,
                 "decision": "CONVERGED_EXIT",
@@ -3820,7 +3820,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-0a7491d147924067",
               "timestamp_ms": 1797765103472,
@@ -3869,7 +3869,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103873,
@@ -3884,7 +3884,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103876,
@@ -3899,7 +3899,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4672,
                 "decision": "CONTINUE",
@@ -3910,7 +3910,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103877,
@@ -3925,7 +3925,7 @@
                 "jaccard_max": 0.213816,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9449,
                 "decision": "CONTINUE",
@@ -3936,7 +3936,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103879,
@@ -3951,7 +3951,7 @@
                 "jaccard_max": 0.463277,
                 "q_ratio": 0.447877,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.563,
                 "decision": "CONTINUE",
@@ -3962,7 +3962,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103881,
@@ -3977,7 +3977,7 @@
                 "jaccard_max": 0.625,
                 "q_ratio": 0.344986,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1121,
                 "decision": "CONTINUE",
@@ -3988,7 +3988,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103882,
@@ -4003,7 +4003,7 @@
                 "jaccard_max": 0.448485,
                 "q_ratio": 0.415101,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0043,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -4014,7 +4014,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-d1174ba5be064907",
               "timestamp_ms": 1797765103882,
@@ -4077,7 +4077,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102912,
@@ -4092,7 +4092,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102914,
@@ -4107,7 +4107,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0253,
                 "decision": "CONTINUE",
@@ -4118,7 +4118,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102916,
@@ -4133,7 +4133,7 @@
                 "jaccard_max": 0.07971,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0561,
                 "decision": "CONTINUE",
@@ -4144,7 +4144,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102917,
@@ -4159,7 +4159,7 @@
                 "jaccard_max": 0.44898,
                 "q_ratio": 0.618779,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0052,
                 "decision": "CONTINUE",
@@ -4170,7 +4170,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102919,
@@ -4185,7 +4185,7 @@
                 "jaccard_max": 0.411429,
                 "q_ratio": 0.458351,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.5458,
                 "decision": "CONTINUE",
@@ -4196,7 +4196,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102921,
@@ -4211,7 +4211,7 @@
                 "jaccard_max": 0.613793,
                 "q_ratio": 0.245396,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.6932,
                 "decision": "STRIKE_RECORDED",
@@ -4222,7 +4222,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-d20d811287bf4309",
               "timestamp_ms": 1797765102922,
@@ -4271,7 +4271,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103441,
@@ -4286,7 +4286,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103443,
@@ -4301,7 +4301,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6915,
                 "decision": "CONTINUE",
@@ -4312,7 +4312,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103443,
@@ -4327,7 +4327,7 @@
                 "jaccard_max": 0.07971,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6902,
                 "decision": "CONTINUE",
@@ -4338,7 +4338,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103444,
@@ -4353,7 +4353,7 @@
                 "jaccard_max": 0.44898,
                 "q_ratio": 0.618779,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6477,
                 "decision": "CONTINUE",
@@ -4364,7 +4364,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103445,
@@ -4379,7 +4379,7 @@
                 "jaccard_max": 0.411429,
                 "q_ratio": 0.458351,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9766,
                 "decision": "CONTINUE",
@@ -4390,7 +4390,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103447,
@@ -4405,7 +4405,7 @@
                 "jaccard_max": 0.613793,
                 "q_ratio": 0.245396,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.0221,
                 "decision": "STRIKE_RECORDED",
@@ -4416,7 +4416,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-0dfad8b693774e90",
               "timestamp_ms": 1797765103447,
@@ -4465,7 +4465,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103837,
@@ -4480,7 +4480,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103840,
@@ -4495,7 +4495,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8492,
                 "decision": "CONTINUE",
@@ -4506,7 +4506,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103842,
@@ -4521,7 +4521,7 @@
                 "jaccard_max": 0.07971,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.246,
                 "decision": "CONTINUE",
@@ -4532,7 +4532,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103843,
@@ -4547,7 +4547,7 @@
                 "jaccard_max": 0.44898,
                 "q_ratio": 0.618779,
                 "k_rev": 1,
-                "ner_ratio": 0.166667,
+                "identifier_novelty_ratio": 0.166667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1392,
                 "decision": "CONTINUE",
@@ -4558,7 +4558,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103846,
@@ -4573,7 +4573,7 @@
                 "jaccard_max": 0.411429,
                 "q_ratio": 0.458351,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 2.8743,
                 "decision": "CONTINUE",
@@ -4584,7 +4584,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103849,
@@ -4599,7 +4599,7 @@
                 "jaccard_max": 0.613793,
                 "q_ratio": 0.245396,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.8319,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -4610,7 +4610,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-ee9be0f53888417c",
               "timestamp_ms": 1797765103849,
@@ -4673,7 +4673,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-b38ea9372b124ab4",
               "timestamp_ms": 1797765102974,
@@ -4688,7 +4688,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b38ea9372b124ab4",
               "timestamp_ms": 1797765102976,
@@ -4703,7 +4703,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9203,
                 "decision": "CONTINUE",
@@ -4714,7 +4714,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b38ea9372b124ab4",
               "timestamp_ms": 1797765102978,
@@ -4729,7 +4729,7 @@
                 "jaccard_max": 0.16568,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9454,
                 "decision": "CONTINUE",
@@ -4740,7 +4740,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-b38ea9372b124ab4",
               "timestamp_ms": 1797765102978,
@@ -4789,7 +4789,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-c8f64f4458cb4bb7",
               "timestamp_ms": 1797765103490,
@@ -4804,7 +4804,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c8f64f4458cb4bb7",
               "timestamp_ms": 1797765103493,
@@ -4819,7 +4819,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8478,
                 "decision": "CONTINUE",
@@ -4830,7 +4830,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-c8f64f4458cb4bb7",
               "timestamp_ms": 1797765103494,
@@ -4845,7 +4845,7 @@
                 "jaccard_max": 0.16568,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8727,
                 "decision": "CONTINUE",
@@ -4856,7 +4856,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-c8f64f4458cb4bb7",
               "timestamp_ms": 1797765103495,
@@ -4905,7 +4905,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-9900a4b8c0374001",
               "timestamp_ms": 1797765103902,
@@ -4920,7 +4920,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-9900a4b8c0374001",
               "timestamp_ms": 1797765103904,
@@ -4935,7 +4935,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8994,
                 "decision": "CONTINUE",
@@ -4946,7 +4946,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-9900a4b8c0374001",
               "timestamp_ms": 1797765103905,
@@ -4961,7 +4961,7 @@
                 "jaccard_max": 0.16568,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0645,
                 "decision": "CONTINUE",
@@ -4972,7 +4972,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-9900a4b8c0374001",
               "timestamp_ms": 1797765103906,
@@ -5035,7 +5035,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102593,
@@ -5050,7 +5050,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102597,
@@ -5065,7 +5065,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.3968,
                 "decision": "CONTINUE",
@@ -5076,7 +5076,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102598,
@@ -5091,7 +5091,7 @@
                 "jaccard_max": 0.142458,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2906,
                 "decision": "CONTINUE",
@@ -5102,7 +5102,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102600,
@@ -5117,7 +5117,7 @@
                 "jaccard_max": 0.31746,
                 "q_ratio": 0.652519,
                 "k_rev": 1,
-                "ner_ratio": 0.25,
+                "identifier_novelty_ratio": 0.25,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2408,
                 "decision": "CONTINUE",
@@ -5128,7 +5128,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102601,
@@ -5143,7 +5143,7 @@
                 "jaccard_max": 0.431138,
                 "q_ratio": 0.408362,
                 "k_rev": 2,
-                "ner_ratio": 0.142857,
+                "identifier_novelty_ratio": 0.142857,
                 "consecutive_strikes": 1,
                 "eval_ms": 0.7587,
                 "decision": "STRIKE_RECORDED",
@@ -5154,7 +5154,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102602,
@@ -5169,7 +5169,7 @@
                 "jaccard_max": 0.304598,
                 "q_ratio": 0.273588,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 1.1425,
                 "decision": "CONVERGED_EXIT",
@@ -5180,7 +5180,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102604,
@@ -5195,7 +5195,7 @@
                 "jaccard_max": 0.477419,
                 "q_ratio": 0.311626,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 3,
                 "eval_ms": 1.0118,
                 "decision": "CONVERGED_EXIT",
@@ -5206,7 +5206,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102606,
@@ -5221,7 +5221,7 @@
                 "jaccard_max": 0.37013,
                 "q_ratio": 0.323113,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 4,
                 "eval_ms": 2.0314,
                 "decision": "CONVERGED_EXIT",
@@ -5232,7 +5232,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102608,
@@ -5247,7 +5247,7 @@
                 "jaccard_max": 0.397351,
                 "q_ratio": 0.32429,
                 "k_rev": 2,
-                "ner_ratio": 0.125,
+                "identifier_novelty_ratio": 0.125,
                 "consecutive_strikes": 5,
                 "eval_ms": 1.1777,
                 "decision": "CONVERGED_EXIT",
@@ -5258,7 +5258,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102609,
@@ -5273,7 +5273,7 @@
                 "jaccard_max": 0.425532,
                 "q_ratio": 0.307454,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 6,
                 "eval_ms": 1.093,
                 "decision": "CONVERGED_EXIT",
@@ -5284,7 +5284,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102611,
@@ -5299,7 +5299,7 @@
                 "jaccard_max": 0.452381,
                 "q_ratio": 0.26333,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 7,
                 "eval_ms": 1.1431,
                 "decision": "CONVERGED_EXIT",
@@ -5310,7 +5310,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-0e6580b4af0e4180",
               "timestamp_ms": 1797765102611,
@@ -5359,7 +5359,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-34c392253d954166",
               "timestamp_ms": 1797765103090,
@@ -5374,7 +5374,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "fail_open",
               "request_id": "req-34c392253d954166",
               "timestamp_ms": 1797765103128,
@@ -5389,14 +5389,14 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 31.014,
                 "decision": "FAIL_OPEN"
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-34c392253d954166",
               "timestamp_ms": 1797765103129,
@@ -5438,7 +5438,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103569,
@@ -5453,7 +5453,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103573,
@@ -5468,7 +5468,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4921,
                 "decision": "CONTINUE",
@@ -5479,7 +5479,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103575,
@@ -5494,7 +5494,7 @@
                 "jaccard_max": 0.142458,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.236,
                 "decision": "CONTINUE",
@@ -5505,7 +5505,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103576,
@@ -5520,7 +5520,7 @@
                 "jaccard_max": 0.31746,
                 "q_ratio": 0.652519,
                 "k_rev": 1,
-                "ner_ratio": 0.25,
+                "identifier_novelty_ratio": 0.25,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1942,
                 "decision": "CONTINUE",
@@ -5531,7 +5531,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103577,
@@ -5546,7 +5546,7 @@
                 "jaccard_max": 0.431138,
                 "q_ratio": 0.408362,
                 "k_rev": 2,
-                "ner_ratio": 0.142857,
+                "identifier_novelty_ratio": 0.142857,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8306,
                 "decision": "CONTINUE",
@@ -5557,7 +5557,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103578,
@@ -5572,7 +5572,7 @@
                 "jaccard_max": 0.304598,
                 "q_ratio": 0.273588,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.77,
                 "decision": "CONTINUE",
@@ -5583,7 +5583,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103579,
@@ -5598,7 +5598,7 @@
                 "jaccard_max": 0.477419,
                 "q_ratio": 0.311626,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9326,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -5609,7 +5609,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-6f7f1da323304907",
               "timestamp_ms": 1797765103582,
@@ -5672,7 +5672,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102637,
@@ -5687,7 +5687,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102641,
@@ -5702,7 +5702,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2571,
                 "decision": "CONTINUE",
@@ -5713,7 +5713,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102642,
@@ -5728,7 +5728,7 @@
                 "jaccard_max": 0.115169,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7472,
                 "decision": "CONTINUE",
@@ -5739,7 +5739,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102643,
@@ -5754,7 +5754,7 @@
                 "jaccard_max": 0.26455,
                 "q_ratio": 0.4798,
                 "k_rev": 1,
-                "ner_ratio": 0.25,
+                "identifier_novelty_ratio": 0.25,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1235,
                 "decision": "CONTINUE",
@@ -5765,7 +5765,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102645,
@@ -5780,7 +5780,7 @@
                 "jaccard_max": 0.358382,
                 "q_ratio": 0.356376,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.1157,
                 "decision": "STRIKE_RECORDED",
@@ -5791,7 +5791,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102646,
@@ -5806,7 +5806,7 @@
                 "jaccard_max": 0.289773,
                 "q_ratio": 0.330657,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 1.0654,
                 "decision": "CONVERGED_EXIT",
@@ -5817,7 +5817,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102648,
@@ -5832,7 +5832,7 @@
                 "jaccard_max": 0.39801,
                 "q_ratio": 0.294218,
                 "k_rev": 2,
-                "ner_ratio": 0.2,
+                "identifier_novelty_ratio": 0.2,
                 "consecutive_strikes": 3,
                 "eval_ms": 1.7135,
                 "decision": "CONVERGED_EXIT",
@@ -5843,7 +5843,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102650,
@@ -5858,7 +5858,7 @@
                 "jaccard_max": 0.395,
                 "q_ratio": 0.329345,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 4,
                 "eval_ms": 1.7261,
                 "decision": "CONVERGED_EXIT",
@@ -5869,7 +5869,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102652,
@@ -5884,7 +5884,7 @@
                 "jaccard_max": 0.414013,
                 "q_ratio": 0.351486,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 5,
                 "eval_ms": 1.0454,
                 "decision": "CONVERGED_EXIT",
@@ -5895,7 +5895,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102654,
@@ -5910,7 +5910,7 @@
                 "jaccard_max": 0.471429,
                 "q_ratio": 0.266319,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 6,
                 "eval_ms": 1.5119,
                 "decision": "CONVERGED_EXIT",
@@ -5921,7 +5921,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-fab92b410e7741ea",
               "timestamp_ms": 1797765102654,
@@ -5970,7 +5970,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103165,
@@ -5985,7 +5985,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103169,
@@ -6000,7 +6000,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4646,
                 "decision": "CONTINUE",
@@ -6011,7 +6011,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103170,
@@ -6026,7 +6026,7 @@
                 "jaccard_max": 0.115169,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1472,
                 "decision": "CONTINUE",
@@ -6037,7 +6037,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103172,
@@ -6052,7 +6052,7 @@
                 "jaccard_max": 0.26455,
                 "q_ratio": 0.4798,
                 "k_rev": 1,
-                "ner_ratio": 0.25,
+                "identifier_novelty_ratio": 0.25,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2268,
                 "decision": "CONTINUE",
@@ -6063,7 +6063,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103173,
@@ -6078,7 +6078,7 @@
                 "jaccard_max": 0.358382,
                 "q_ratio": 0.356376,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.1745,
                 "decision": "STRIKE_RECORDED",
@@ -6089,7 +6089,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103174,
@@ -6104,7 +6104,7 @@
                 "jaccard_max": 0.289773,
                 "q_ratio": 0.330657,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 0.797,
                 "decision": "CONVERGED_EXIT",
@@ -6115,7 +6115,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-3dae33b06891443d",
               "timestamp_ms": 1797765103177,
@@ -6164,7 +6164,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103602,
@@ -6179,7 +6179,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103605,
@@ -6194,7 +6194,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.5453,
                 "decision": "CONTINUE",
@@ -6205,7 +6205,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103608,
@@ -6220,7 +6220,7 @@
                 "jaccard_max": 0.115169,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.7571,
                 "decision": "CONTINUE",
@@ -6231,7 +6231,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103609,
@@ -6246,7 +6246,7 @@
                 "jaccard_max": 0.26455,
                 "q_ratio": 0.4798,
                 "k_rev": 1,
-                "ner_ratio": 0.25,
+                "identifier_novelty_ratio": 0.25,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7748,
                 "decision": "CONTINUE",
@@ -6257,7 +6257,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103610,
@@ -6272,7 +6272,7 @@
                 "jaccard_max": 0.358382,
                 "q_ratio": 0.356376,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7083,
                 "decision": "CONTINUE",
@@ -6283,7 +6283,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103611,
@@ -6298,7 +6298,7 @@
                 "jaccard_max": 0.289773,
                 "q_ratio": 0.330657,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6647,
                 "decision": "CONTINUE",
@@ -6309,7 +6309,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103612,
@@ -6324,7 +6324,7 @@
                 "jaccard_max": 0.39801,
                 "q_ratio": 0.294218,
                 "k_rev": 2,
-                "ner_ratio": 0.2,
+                "identifier_novelty_ratio": 0.2,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0872,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -6335,7 +6335,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-b7439b22e1324ea4",
               "timestamp_ms": 1797765103614,
@@ -6398,7 +6398,7 @@
           "grade_reason": "multiple_choice_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102682,
@@ -6413,7 +6413,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6428,7 +6428,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.836,
                 "decision": "CONTINUE",
@@ -6439,7 +6439,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6454,7 +6454,7 @@
                 "jaccard_max": 0.091168,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7937,
                 "decision": "CONTINUE",
@@ -6465,7 +6465,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6480,7 +6480,7 @@
                 "jaccard_max": 0.235955,
                 "q_ratio": 0.535188,
                 "k_rev": 1,
-                "ner_ratio": 0.333333,
+                "identifier_novelty_ratio": 0.333333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6939,
                 "decision": "CONTINUE",
@@ -6491,7 +6491,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6506,7 +6506,7 @@
                 "jaccard_max": 0.293103,
                 "q_ratio": 0.353604,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7458,
                 "decision": "CONTINUE",
@@ -6517,7 +6517,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6532,7 +6532,7 @@
                 "jaccard_max": 0.280702,
                 "q_ratio": 0.324474,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 0.7995,
                 "decision": "STRIKE_RECORDED",
@@ -6543,7 +6543,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6558,7 +6558,7 @@
                 "jaccard_max": 0.362162,
                 "q_ratio": 0.289527,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 1.5267,
                 "decision": "CONVERGED_EXIT",
@@ -6569,7 +6569,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6584,7 +6584,7 @@
                 "jaccard_max": 0.310559,
                 "q_ratio": 0.321556,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 3,
                 "eval_ms": 1.0381,
                 "decision": "CONVERGED_EXIT",
@@ -6595,7 +6595,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6610,7 +6610,7 @@
                 "jaccard_max": 0.40099,
                 "q_ratio": 0.345091,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 4,
                 "eval_ms": 1.4195,
                 "decision": "CONVERGED_EXIT",
@@ -6621,7 +6621,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102692,
@@ -6636,7 +6636,7 @@
                 "jaccard_max": 0.372781,
                 "q_ratio": 0.317132,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 5,
                 "eval_ms": 1.0903,
                 "decision": "CONVERGED_EXIT",
@@ -6647,7 +6647,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-85ead6cfa0874c13",
               "timestamp_ms": 1797765102693,
@@ -6696,7 +6696,7 @@
           "grade_reason": "multiple_choice_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103200,
@@ -6711,7 +6711,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103203,
@@ -6726,7 +6726,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2845,
                 "decision": "CONTINUE",
@@ -6737,7 +6737,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103204,
@@ -6752,7 +6752,7 @@
                 "jaccard_max": 0.091168,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7411,
                 "decision": "CONTINUE",
@@ -6763,7 +6763,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103205,
@@ -6778,7 +6778,7 @@
                 "jaccard_max": 0.235955,
                 "q_ratio": 0.535188,
                 "k_rev": 1,
-                "ner_ratio": 0.333333,
+                "identifier_novelty_ratio": 0.333333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6106,
                 "decision": "CONTINUE",
@@ -6789,7 +6789,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103206,
@@ -6804,7 +6804,7 @@
                 "jaccard_max": 0.293103,
                 "q_ratio": 0.353604,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.604,
                 "decision": "CONTINUE",
@@ -6815,7 +6815,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103207,
@@ -6830,7 +6830,7 @@
                 "jaccard_max": 0.280702,
                 "q_ratio": 0.324474,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 0.5279,
                 "decision": "STRIKE_RECORDED",
@@ -6841,7 +6841,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103208,
@@ -6856,7 +6856,7 @@
                 "jaccard_max": 0.362162,
                 "q_ratio": 0.289527,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 2,
                 "eval_ms": 0.8626,
                 "decision": "CONVERGED_EXIT",
@@ -6867,7 +6867,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-6217415789ec46cb",
               "timestamp_ms": 1797765103210,
@@ -6916,7 +6916,7 @@
           "grade_reason": "multiple_choice_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103633,
@@ -6931,7 +6931,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103636,
@@ -6946,7 +6946,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8498,
                 "decision": "CONTINUE",
@@ -6957,7 +6957,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103636,
@@ -6972,7 +6972,7 @@
                 "jaccard_max": 0.091168,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6164,
                 "decision": "CONTINUE",
@@ -6983,7 +6983,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103638,
@@ -6998,7 +6998,7 @@
                 "jaccard_max": 0.235955,
                 "q_ratio": 0.535188,
                 "k_rev": 1,
-                "ner_ratio": 0.333333,
+                "identifier_novelty_ratio": 0.333333,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8001,
                 "decision": "CONTINUE",
@@ -7009,7 +7009,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103639,
@@ -7024,7 +7024,7 @@
                 "jaccard_max": 0.293103,
                 "q_ratio": 0.353604,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9724,
                 "decision": "CONTINUE",
@@ -7035,7 +7035,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103640,
@@ -7050,7 +7050,7 @@
                 "jaccard_max": 0.280702,
                 "q_ratio": 0.324474,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8072,
                 "decision": "CONTINUE",
@@ -7061,7 +7061,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103641,
@@ -7076,7 +7076,7 @@
                 "jaccard_max": 0.362162,
                 "q_ratio": 0.289527,
                 "k_rev": 2,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8753,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -7087,7 +7087,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-2186dbef6d044687",
               "timestamp_ms": 1797765103644,
@@ -7150,7 +7150,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102800,
@@ -7165,7 +7165,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102802,
@@ -7180,7 +7180,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.212,
                 "decision": "CONTINUE",
@@ -7191,7 +7191,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102804,
@@ -7206,7 +7206,7 @@
                 "jaccard_max": 0.219396,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.133333,
+                "identifier_novelty_ratio": 0.133333,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2019,
                 "decision": "CONTINUE",
@@ -7217,7 +7217,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102806,
@@ -7232,7 +7232,7 @@
                 "jaccard_max": 0.302326,
                 "q_ratio": 0.552007,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.456,
                 "decision": "STRIKE_RECORDED",
@@ -7243,7 +7243,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102807,
@@ -7258,7 +7258,7 @@
                 "jaccard_max": 0.113095,
                 "q_ratio": 0.407575,
                 "k_rev": 2,
-                "ner_ratio": 0.904762,
+                "identifier_novelty_ratio": 0.904762,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2995,
                 "decision": "PIVOT_PROTECTED",
@@ -7269,7 +7269,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-efd5fde06c25458d",
               "timestamp_ms": 1797765102808,
@@ -7318,7 +7318,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103318,
@@ -7333,7 +7333,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103320,
@@ -7348,7 +7348,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1952,
                 "decision": "CONTINUE",
@@ -7359,7 +7359,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103322,
@@ -7374,7 +7374,7 @@
                 "jaccard_max": 0.219396,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.133333,
+                "identifier_novelty_ratio": 0.133333,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.3939,
                 "decision": "CONTINUE",
@@ -7385,7 +7385,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103323,
@@ -7400,7 +7400,7 @@
                 "jaccard_max": 0.302326,
                 "q_ratio": 0.552007,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.2077,
                 "decision": "STRIKE_RECORDED",
@@ -7411,7 +7411,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103324,
@@ -7426,7 +7426,7 @@
                 "jaccard_max": 0.113095,
                 "q_ratio": 0.407575,
                 "k_rev": 2,
-                "ner_ratio": 0.904762,
+                "identifier_novelty_ratio": 0.904762,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8335,
                 "decision": "PIVOT_PROTECTED",
@@ -7437,7 +7437,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-e2e4978e9b2e413b",
               "timestamp_ms": 1797765103324,
@@ -7486,7 +7486,7 @@
           "grade_reason": "mismatch",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-5509305221274e1b",
               "timestamp_ms": 1797765103718,
@@ -7501,7 +7501,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-5509305221274e1b",
               "timestamp_ms": 1797765103720,
@@ -7516,7 +7516,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.308,
                 "decision": "CONTINUE",
@@ -7527,7 +7527,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-5509305221274e1b",
               "timestamp_ms": 1797765103723,
@@ -7542,7 +7542,7 @@
                 "jaccard_max": 0.219396,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.133333,
+                "identifier_novelty_ratio": 0.133333,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4962,
                 "decision": "CONTINUE",
@@ -7553,7 +7553,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-5509305221274e1b",
               "timestamp_ms": 1797765103724,
@@ -7568,7 +7568,7 @@
                 "jaccard_max": 0.302326,
                 "q_ratio": 0.552007,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0735,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -7579,7 +7579,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-5509305221274e1b",
               "timestamp_ms": 1797765103726,
@@ -7642,7 +7642,7 @@
           "grade_reason": "multiple_choice_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102828,
@@ -7657,7 +7657,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102831,
@@ -7672,7 +7672,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.6628,
                 "decision": "CONTINUE",
@@ -7683,7 +7683,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102833,
@@ -7698,7 +7698,7 @@
                 "jaccard_max": 0.208197,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1558,
                 "decision": "CONTINUE",
@@ -7709,7 +7709,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102834,
@@ -7724,7 +7724,7 @@
                 "jaccard_max": 0.324582,
                 "q_ratio": 0.550634,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.2164,
                 "decision": "STRIKE_RECORDED",
@@ -7735,7 +7735,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102835,
@@ -7750,7 +7750,7 @@
                 "jaccard_max": 0.10984,
                 "q_ratio": 0.392802,
                 "k_rev": 2,
-                "ner_ratio": 1.0,
+                "identifier_novelty_ratio": 1.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6465,
                 "decision": "PIVOT_PROTECTED",
@@ -7761,7 +7761,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-3699e8785fe247f2",
               "timestamp_ms": 1797765102835,
@@ -7810,7 +7810,7 @@
           "grade_reason": "multiple_choice_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103343,
@@ -7825,7 +7825,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103345,
@@ -7840,7 +7840,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1876,
                 "decision": "CONTINUE",
@@ -7851,7 +7851,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103347,
@@ -7866,7 +7866,7 @@
                 "jaccard_max": 0.208197,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.1095,
                 "decision": "CONTINUE",
@@ -7877,7 +7877,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103348,
@@ -7892,7 +7892,7 @@
                 "jaccard_max": 0.324582,
                 "q_ratio": 0.550634,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 1,
                 "eval_ms": 1.0151,
                 "decision": "STRIKE_RECORDED",
@@ -7903,7 +7903,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "pivot_protected",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103349,
@@ -7918,7 +7918,7 @@
                 "jaccard_max": 0.10984,
                 "q_ratio": 0.392802,
                 "k_rev": 2,
-                "ner_ratio": 1.0,
+                "identifier_novelty_ratio": 1.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7518,
                 "decision": "PIVOT_PROTECTED",
@@ -7929,7 +7929,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-fe480f09731f4a51",
               "timestamp_ms": 1797765103349,
@@ -7978,7 +7978,7 @@
           "grade_reason": "multiple_choice_mismatch",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-a151e37c5efe4442",
               "timestamp_ms": 1797765103743,
@@ -7993,7 +7993,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-a151e37c5efe4442",
               "timestamp_ms": 1797765103746,
@@ -8008,7 +8008,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4433,
                 "decision": "CONTINUE",
@@ -8019,7 +8019,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-a151e37c5efe4442",
               "timestamp_ms": 1797765103748,
@@ -8034,7 +8034,7 @@
                 "jaccard_max": 0.208197,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.2042,
                 "decision": "CONTINUE",
@@ -8045,7 +8045,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "exit_triggered",
               "request_id": "req-a151e37c5efe4442",
               "timestamp_ms": 1797765103749,
@@ -8060,7 +8060,7 @@
                 "jaccard_max": 0.324582,
                 "q_ratio": 0.550634,
                 "k_rev": 1,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9638,
                 "decision": "LOOP_BREAKER_EXIT",
@@ -8071,7 +8071,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-a151e37c5efe4442",
               "timestamp_ms": 1797765103751,
@@ -8134,7 +8134,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-465d5d744e8f4be2",
               "timestamp_ms": 1797765102876,
@@ -8149,7 +8149,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-465d5d744e8f4be2",
               "timestamp_ms": 1797765102878,
@@ -8164,7 +8164,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7399,
                 "decision": "CONTINUE",
@@ -8175,7 +8175,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-465d5d744e8f4be2",
               "timestamp_ms": 1797765102879,
@@ -8190,7 +8190,7 @@
                 "jaccard_max": 0.122699,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.9,
+                "identifier_novelty_ratio": 0.9,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.5699,
                 "decision": "CONTINUE",
@@ -8201,7 +8201,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-465d5d744e8f4be2",
               "timestamp_ms": 1797765102879,
@@ -8250,7 +8250,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-2e53d370444e4188",
               "timestamp_ms": 1797765103395,
@@ -8265,7 +8265,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2e53d370444e4188",
               "timestamp_ms": 1797765103397,
@@ -8280,7 +8280,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.9828,
                 "decision": "CONTINUE",
@@ -8291,7 +8291,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-2e53d370444e4188",
               "timestamp_ms": 1797765103399,
@@ -8306,7 +8306,7 @@
                 "jaccard_max": 0.122699,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.9,
+                "identifier_novelty_ratio": 0.9,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8022,
                 "decision": "CONTINUE",
@@ -8317,7 +8317,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-2e53d370444e4188",
               "timestamp_ms": 1797765103399,
@@ -8366,7 +8366,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-bfb79060a7104a56",
               "timestamp_ms": 1797765103790,
@@ -8381,7 +8381,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-bfb79060a7104a56",
               "timestamp_ms": 1797765103792,
@@ -8396,7 +8396,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7604,
                 "decision": "CONTINUE",
@@ -8407,7 +8407,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-bfb79060a7104a56",
               "timestamp_ms": 1797765103793,
@@ -8422,7 +8422,7 @@
                 "jaccard_max": 0.122699,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.9,
+                "identifier_novelty_ratio": 0.9,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.8301,
                 "decision": "CONTINUE",
@@ -8433,7 +8433,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-bfb79060a7104a56",
               "timestamp_ms": 1797765103794,
@@ -8496,7 +8496,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-d4c4ecf76cc04643",
               "timestamp_ms": 1797765102894,
@@ -8511,7 +8511,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d4c4ecf76cc04643",
               "timestamp_ms": 1797765102896,
@@ -8526,7 +8526,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.6651,
                 "decision": "CONTINUE",
@@ -8537,7 +8537,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-d4c4ecf76cc04643",
               "timestamp_ms": 1797765102896,
@@ -8552,7 +8552,7 @@
                 "jaccard_max": 0.153664,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 0.7706,
                 "decision": "CONTINUE",
@@ -8563,7 +8563,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-d4c4ecf76cc04643",
               "timestamp_ms": 1797765102896,
@@ -8612,7 +8612,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-0ea1d923d0d049a4",
               "timestamp_ms": 1797765103418,
@@ -8627,7 +8627,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0ea1d923d0d049a4",
               "timestamp_ms": 1797765103421,
@@ -8642,7 +8642,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0318,
                 "decision": "CONTINUE",
@@ -8653,7 +8653,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0ea1d923d0d049a4",
               "timestamp_ms": 1797765103423,
@@ -8668,7 +8668,7 @@
                 "jaccard_max": 0.153664,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.324,
                 "decision": "CONTINUE",
@@ -8679,7 +8679,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-0ea1d923d0d049a4",
               "timestamp_ms": 1797765103423,
@@ -8728,7 +8728,7 @@
           "grade_reason": "match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-9fa4ee27b6e340a5",
               "timestamp_ms": 1797765103814,
@@ -8743,7 +8743,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-9fa4ee27b6e340a5",
               "timestamp_ms": 1797765103816,
@@ -8758,7 +8758,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0052,
                 "decision": "CONTINUE",
@@ -8769,7 +8769,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-9fa4ee27b6e340a5",
               "timestamp_ms": 1797765103818,
@@ -8784,7 +8784,7 @@
                 "jaccard_max": 0.153664,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.666667,
+                "identifier_novelty_ratio": 0.666667,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.4116,
                 "decision": "CONTINUE",
@@ -8795,7 +8795,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-9fa4ee27b6e340a5",
               "timestamp_ms": 1797765103819,
@@ -8858,7 +8858,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-8efb7595d6c24201",
               "timestamp_ms": 1797765102999,
@@ -8873,7 +8873,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-8efb7595d6c24201",
               "timestamp_ms": 1797765103001,
@@ -8888,7 +8888,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.6191,
                 "decision": "CONTINUE",
@@ -8899,7 +8899,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-8efb7595d6c24201",
               "timestamp_ms": 1797765103001,
@@ -8948,7 +8948,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-93ae30313842402f",
               "timestamp_ms": 1797765103512,
@@ -8963,7 +8963,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-93ae30313842402f",
               "timestamp_ms": 1797765103515,
@@ -8978,7 +8978,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.0614,
                 "decision": "CONTINUE",
@@ -8989,7 +8989,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-93ae30313842402f",
               "timestamp_ms": 1797765103516,
@@ -9038,7 +9038,7 @@
           "grade_reason": "tool_call_match",
           "events": [
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "request_started",
               "request_id": "req-0cb07e95d73647ac",
               "timestamp_ms": 1797765103927,
@@ -9053,7 +9053,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "step_evaluated",
               "request_id": "req-0cb07e95d73647ac",
               "timestamp_ms": 1797765103931,
@@ -9068,7 +9068,7 @@
                 "jaccard_max": 0.0,
                 "q_ratio": 1.0,
                 "k_rev": 0,
-                "ner_ratio": 0.0,
+                "identifier_novelty_ratio": 0.0,
                 "consecutive_strikes": 0,
                 "eval_ms": 1.5706,
                 "decision": "CONTINUE",
@@ -9079,7 +9079,7 @@
               }
             },
             {
-              "schema_version": "1.0.0",
+              "schema_version": "2.0.0",
               "event_type": "stream_complete",
               "request_id": "req-0cb07e95d73647ac",
               "timestamp_ms": 1797765103932,

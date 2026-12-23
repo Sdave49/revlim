@@ -192,6 +192,7 @@ class RevLimSettings(BaseSettings):
     allow_non_loopback: bool = False
     session_token: str = Field(default_factory=generate_session_token, repr=False)
     offline_tier0: bool = False
+    embedder: Literal["auto", "tier0", "semantic"] = "auto"
     record_traces: bool = False
     uvicorn_http: Literal["h11"] = "h11"
     allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_HOSTS
@@ -228,6 +229,21 @@ class RevLimSettings(BaseSettings):
         if isinstance(value, (list, tuple, set)):
             return tuple(str(h).strip() for h in value if str(h).strip())
         return ()
+
+    @field_validator("embedder", mode="before")
+    @classmethod
+    def _validate_embedder_pref(cls, value: object) -> str:
+        if value is None or value == "":
+            return "auto"
+        clean = str(value).strip().lower()
+        if clean == "model2vec":
+            return "semantic"
+        if clean not in {"auto", "tier0", "semantic"}:
+            raise ValueError(
+                f"Invalid embedder preference {value!r}; "
+                "expected auto, tier0, or semantic"
+            )
+        return clean
 
     @field_validator("host")
     @classmethod

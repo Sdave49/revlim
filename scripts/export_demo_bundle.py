@@ -265,7 +265,7 @@ def export_verified_demo_bundle(output_path: Path = DEFAULT_OUTPUT_PATH) -> dict
     _validate_envelopes(exported_envelopes)
 
     bundle: dict[str, Any] = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "source_label": "Verified Offline Tier-0 Replay (15-item fixture suite)",
         "verification": {
             "verified": True,

@@ -98,7 +98,7 @@ export async function probeLiveHealth(
     record_traces: Boolean(d.record_traces),
     active_requests: typeof d.active_requests === "number" ? d.active_requests : 0,
     trace_count: typeof d.trace_count === "number" ? d.trace_count : 0,
-    schema_version: typeof d.schema_version === "string" ? d.schema_version : "1.0.0",
+    schema_version: typeof d.schema_version === "string" ? d.schema_version : "2.0.0",
   };
 }
 

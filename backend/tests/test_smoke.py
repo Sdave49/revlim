@@ -104,7 +104,7 @@ def test_telemetry_schema_valid_and_rejects_invalid() -> None:
     validator = jsonschema.Draft202012Validator(schema)
 
     valid_envelope = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "event_type": "step_evaluated",
         "request_id": "req-smoke-001",
         "timestamp_ms": 1700000000000,
@@ -113,7 +113,7 @@ def test_telemetry_schema_valid_and_rejects_invalid() -> None:
     validator.validate(valid_envelope)
 
     invalid_missing_id = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "event_type": "step_evaluated",
         "timestamp_ms": 1700000000000,
         "payload": {},

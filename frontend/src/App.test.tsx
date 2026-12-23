@@ -83,7 +83,7 @@ describe("Control Room UI, Live Mode Security & ErrorBoundary", () => {
         jaccard_max: 0.12,
         q_ratio: 0.9,
         k_rev: 0,
-        ner_ratio: 0.2,
+        identifier_novelty_ratio: 0.2,
         consecutive_strikes: 0,
         eval_ms: 17.5,
         decision: "FAIL_OPEN",

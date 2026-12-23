@@ -86,8 +86,15 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        embedder = Embedder(offline_tier0=cfg.offline_tier0)
+        embedder = Embedder(
+            offline_tier0=cfg.offline_tier0,
+            backend_preference=cfg.embedder,
+        )
         embedder.preload(allow_network=not cfg.offline_tier0)
+        logging.getLogger("revlim.proxy").info(
+            "embedder_initialized %s",
+            embedder.status(),
+        )
         # Warm up regex/NumPy paths at startup to avoid step-0 hard-budget fail-opens.
         try:
             warmup_detector = RevLimDetector(embedder=embedder)
@@ -192,6 +199,7 @@ def create_app(
                 "status": "ok",
                 "mode": cfg.mode,
                 "embedder_backend": embedder.backend_mode,
+                "embedder_status": embedder.status(),
                 "offline_tier0": cfg.offline_tier0,
                 "record_traces": cfg.record_traces,
                 "active_requests": orchestrator.active_requests,

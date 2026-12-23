@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import importlib
+import importlib.metadata
 import math
 import os
 import re
 import zlib
+from typing import Any
 
 import numpy as np
 
@@ -14,6 +16,32 @@ DEFAULT_MODEL_NAME = "minishlab/blink-8M"
 DEFAULT_TIER0_DIM = 256
 _TOKEN_BYTES_RE = re.compile(rb"[a-z0-9_]+|[+\-*/=<>]+")
 _MAX_TIER0_CHARS = 2000
+
+
+_VALID_BACKEND_PREFS = frozenset({"auto", "tier0", "semantic"})
+
+
+class EmbedderLoadError(RuntimeError):
+    """Raised when an explicitly requested semantic embedder backend cannot be loaded."""
+
+
+def _normalize_backend_pref(raw: str) -> str:
+    clean = raw.strip().lower()
+    if clean == "model2vec":
+        return "semantic"
+    if clean not in _VALID_BACKEND_PREFS:
+        raise ValueError(
+            f"Invalid embedder backend preference {raw!r}; expected auto, tier0, or semantic"
+        )
+    return clean
+
+
+def get_embedder_backend_preference() -> str:
+    """Read REVLIM_EMBEDDER ('auto', 'tier0', or 'semantic') from the environment."""
+    raw = os.environ.get("REVLIM_EMBEDDER", "").strip()
+    if not raw:
+        return "auto"
+    return _normalize_backend_pref(raw)
 
 
 def is_offline_tier0_enabled() -> bool:
@@ -64,11 +92,17 @@ class Embedder:
         model_name: str = DEFAULT_MODEL_NAME,
         offline_tier0: bool | None = None,
         tier0_dim: int = DEFAULT_TIER0_DIM,
+        backend_preference: str | None = None,
     ) -> None:
         if tier0_dim < 16:
             raise ValueError("tier0_dim must be >= 16")
         self.model_name = model_name
         self._offline_override = offline_tier0
+        self._backend_pref_override: str | None = (
+            _normalize_backend_pref(backend_preference)
+            if backend_preference is not None
+            else None
+        )
         self.tier0_dim = tier0_dim
         self._tier0_mask: int | None = (
             tier0_dim - 1 if (tier0_dim & (tier0_dim - 1)) == 0 else None
@@ -77,7 +111,19 @@ class Embedder:
         self._gram4_cache: dict[bytes, tuple[int, float]] = {}
         self._model: object | None = None
         self._model_dim: int | None = None
+        self._model_version: str | None = None
+        self._load_status: str = "not_preloaded"
+        self._fallback_reason: str | None = None
         self._preloaded: bool = False
+
+    @property
+    def backend_preference(self) -> str:
+        """Return requested backend ('auto', 'tier0', or 'semantic')."""
+        if self._backend_pref_override is not None:
+            return self._backend_pref_override
+        if self._offline_override is True:
+            return "tier0"
+        return get_embedder_backend_preference()
 
     @property
     def offline_tier0(self) -> bool:
@@ -92,6 +138,21 @@ class Embedder:
         return "model2vec" if (self._model is not None and not self.offline_tier0) else "tier0"
 
     @property
+    def model_version(self) -> str | None:
+        """Return installed model2vec package version when semantic backend is loaded."""
+        return self._model_version
+
+    @property
+    def load_status(self) -> str:
+        """Return explicit load state (not_preloaded/loaded/tier0_requested/fallback/failed)."""
+        return self._load_status
+
+    @property
+    def fallback_reason(self) -> str | None:
+        """Return human-readable reason when semantic backend did not load."""
+        return self._fallback_reason
+
+    @property
     def active_dim(self) -> int:
         """Return active embedding dimension for the selected backend."""
         if self.backend_mode == "model2vec" and self._model_dim is not None:
@@ -103,38 +164,101 @@ class Embedder:
         """Return True once preload() has been called."""
         return self._preloaded
 
+    def status(self) -> dict[str, Any]:
+        """Return diagnostic snapshot for doctor, /health, startup logs, and manifests."""
+        active = self.backend_mode
+        return {
+            "requested_backend": self.backend_preference,
+            "active_backend": active,
+            "model_name": self.model_name if active == "model2vec" else None,
+            "configured_model_name": self.model_name,
+            "model_version": self._model_version if active == "model2vec" else None,
+            "active_dim": self.active_dim,
+            "load_status": self._load_status,
+            "fallback_reason": self._fallback_reason,
+            "offline_tier0": self.offline_tier0,
+            "is_preloaded": self._preloaded,
+        }
+
     def preload(self, *, allow_network: bool = True, force: bool = False) -> str:
-        """Preload model2vec once at startup (lifespan) or select deterministic Tier-0."""
+        """Preload model2vec once at startup or select Tier-0; fail loud if semantic required."""
+        pref = self.backend_preference
         if self._preloaded and not force:
-            if self.offline_tier0:
+            if pref == "semantic" and self._load_status == "failed":
+                raise EmbedderLoadError(
+                    f"Semantic backend failed to load: {self._fallback_reason}"
+                )
+            if self.offline_tier0 or pref == "tier0":
                 self._model = None
                 self._model_dim = None
+                self._model_version = None
             return self.backend_mode
 
         self._preloaded = True
+        self._model = None
+        self._model_dim = None
+        self._model_version = None
+        self._fallback_reason = None
+
+        if pref == "tier0":
+            self._load_status = "tier0_requested"
+            return "tier0"
+
         if self.offline_tier0:
-            self._model = None
-            self._model_dim = None
-            return self.backend_mode
+            if pref == "semantic":
+                self._load_status = "failed"
+                self._fallback_reason = "offline_tier0_enabled"
+                raise EmbedderLoadError(
+                    "Explicit semantic backend ('model2vec') requested, but offline_tier0 is "
+                    "enabled. Unset REVLIM_OFFLINE_TIER0 or switch to --embedder tier0."
+                )
+            self._load_status = "tier0_requested"
+            return "tier0"
 
         try:
             module = importlib.import_module("model2vec")
+        except ImportError as exc:
+            self._fallback_reason = f"model2vec_not_installed: {exc}"
+            if pref == "semantic":
+                self._load_status = "failed"
+                raise EmbedderLoadError(
+                    "Explicit semantic backend requested, but optional dependency 'model2vec' "
+                    "is not installed. Install it with: pip install 'revlim[semantic]'"
+                ) from exc
+            self._load_status = "fallback_tier0"
+            return "tier0"
+
+        try:
             static_model_cls = module.StaticModel
             if allow_network:
                 self._model = static_model_cls.from_pretrained(self.model_name)
             else:
-                try:
-                    self._model = static_model_cls.from_pretrained(
-                        self.model_name,
-                        local_files_only=True,
-                    )
-                except Exception:
-                    # Strictly never retry without local_files_only when allow_network=False.
-                    self._model = None
-        except Exception:
+                # Strictly never retry without local_files_only when allow_network=False.
+                self._model = static_model_cls.from_pretrained(
+                    self.model_name,
+                    local_files_only=True,
+                )
+        except Exception as exc:
+            scope = "offline" if not allow_network else "online"
             self._model = None
+            self._fallback_reason = (
+                f"model_load_failed_{scope} ({self.model_name}): {type(exc).__name__}: {exc}"
+            )
+            if pref == "semantic":
+                self._load_status = "failed"
+                raise EmbedderLoadError(
+                    f"Explicit semantic backend failed to load '{self.model_name}' "
+                    f"({scope}): {type(exc).__name__}: {exc}"
+                ) from exc
+            self._load_status = "fallback_tier0"
+            return "tier0"
 
         self._model_dim = self._infer_model_dim(self._model)
+        try:
+            self._model_version = importlib.metadata.version("model2vec")
+        except importlib.metadata.PackageNotFoundError:
+            self._model_version = "unknown"
+        self._load_status = "loaded"
         return self.backend_mode
 
     @staticmethod

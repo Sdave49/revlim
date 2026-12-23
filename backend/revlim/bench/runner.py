@@ -305,7 +305,19 @@ def _extract_response_fields(
 
 def _extract_telemetry_metrics(
     envelopes: Sequence[Mapping[str, Any]],
-) -> tuple[str, str, bool, str | None, int, int, int, int, int, list[float]]:
+) -> tuple[
+    str,
+    str,
+    bool,
+    str | None,
+    int,
+    int,
+    int,
+    int,
+    int,
+    list[float],
+    dict[str, Any] | None,
+]:
     outcome = "unknown"
     capability_mode = "UNKNOWN"
     intervened = False
@@ -316,6 +328,7 @@ def _extract_telemetry_metrics(
     exit_triggered_count = 0
     fail_open_count = 0
     eval_ms_values: list[float] = []
+    usage_ledger: dict[str, Any] | None = None
     has_stream_complete = False
 
     for env in envelopes:
@@ -344,6 +357,9 @@ def _extract_telemetry_metrics(
             exit_decision = str(raw_exit) if raw_exit is not None else None
             steps_evaluated = max(0, int(payload.get("steps_evaluated") or 0))
             est_reasoning_tokens = max(0, int(payload.get("est_reasoning_tokens") or 0))
+            raw_ledger = payload.get("usage_ledger")
+            if isinstance(raw_ledger, Mapping):
+                usage_ledger = dict(raw_ledger)
 
     if not has_stream_complete and outcome == "unknown":
         outcome = "no_stream_complete"
@@ -359,6 +375,7 @@ def _extract_telemetry_metrics(
         steps_evaluated,
         est_reasoning_tokens,
         eval_ms_values,
+        usage_ledger,
     )
 
 
@@ -536,6 +553,7 @@ async def _execute_single_item(
         steps_evaluated,
         est_reasoning_tokens,
         eval_ms_values,
+        usage_ledger,
     ) = _extract_telemetry_metrics(item_envelopes)
 
     if status == "ok":
@@ -546,10 +564,12 @@ async def _execute_single_item(
             completion_tokens,
             usage_reasoning_tokens,
         ) = _extract_response_fields(completion_obj)
+        # Keep paired Call-1 reasoning estimate uniform across arms while exposing
+        # exact provider-reported usage & full-request billed totals separately (F-03).
         if est_reasoning_tokens > 0 or outcome != "unknown":
             reasoning_tokens = est_reasoning_tokens
             reasoning_tokens_source = "telemetry_est_reasoning_tokens"
-            if reasoning_tokens == 0 and usage_reasoning_tokens > 0:
+            if reasoning_tokens == 0 and usage_reasoning_tokens > 0 and not intervened:
                 reasoning_tokens = usage_reasoning_tokens
                 reasoning_tokens_source = "upstream_usage_reasoning_tokens"
         elif usage_reasoning_tokens > 0:
@@ -558,6 +578,43 @@ async def _execute_single_item(
         else:
             reasoning_tokens = 0
             reasoning_tokens_source = "telemetry_est_reasoning_tokens"
+
+        est_r_out = est_reasoning_tokens
+        est_method_out = "ceil_chars_div_4" if est_reasoning_tokens > 0 else "none"
+        if usage_ledger is not None:
+            exact_r_out = max(0, int(usage_ledger.get("exact_reasoning_tokens_total") or 0))
+            total_billed_out = max(
+                0,
+                int(usage_ledger.get("total_billed_tokens") or (prompt_tokens + completion_tokens)),
+            )
+            p_prov = str(usage_ledger.get("prompt_provenance") or "missing")
+            c_prov = str(usage_ledger.get("completion_provenance") or "missing")
+            has_est = bool(usage_ledger.get("has_estimated_values", False))
+            if p_prov == "provider_exact" and c_prov == "provider_exact":
+                usage_prov_out = "provider_exact"
+            elif has_est:
+                if p_prov in ("provider_exact", "partial_missing") or c_prov == "partial_estimated":
+                    usage_prov_out = "partial_estimated"
+                elif c_prov == "estimated_aborted_stream":
+                    usage_prov_out = "estimated_aborted_stream"
+                else:
+                    usage_prov_out = "estimated_char4"
+            elif p_prov in ("provider_exact", "partial_missing") or c_prov in (
+                "provider_exact",
+                "partial_missing",
+            ):
+                usage_prov_out = "partial_missing"
+            else:
+                usage_prov_out = "missing"
+        else:
+            exact_r_out = 0 if intervened else usage_reasoning_tokens
+            total_billed_out = prompt_tokens + completion_tokens
+            if prompt_tokens > 0 or completion_tokens > 0:
+                usage_prov_out = "partial_estimated" if intervened else "provider_exact"
+            elif est_reasoning_tokens > 0:
+                usage_prov_out = "estimated_char4"
+            else:
+                usage_prov_out = "missing"
 
         grade = grade_answer(
             prediction_text=response_content,
@@ -577,6 +634,11 @@ async def _execute_single_item(
         completion_tokens = 0
         reasoning_tokens = 0
         reasoning_tokens_source = "none"
+        est_r_out = 0
+        exact_r_out = 0
+        est_method_out = "none"
+        total_billed_out = 0
+        usage_prov_out = "missing"
         extracted_prediction = None
         correct = False
         grade_reason = "request_error"
@@ -611,6 +673,12 @@ async def _execute_single_item(
         reasoning_tokens_source=reasoning_tokens_source,  # type: ignore[arg-type]
         completion_tokens=completion_tokens,
         prompt_tokens=prompt_tokens,
+        est_reasoning_tokens=est_r_out,
+        exact_usage_reasoning_tokens=exact_r_out,
+        reasoning_estimation_method=est_method_out,  # type: ignore[arg-type]
+        total_billed_tokens=total_billed_out,
+        usage_provenance=usage_prov_out,  # type: ignore[arg-type]
+        usage_ledger=usage_ledger,
         wall_latency_ms=wall_latency_ms,
         detector_eval_ms_values=eval_ms_values,
         expected_answer=item.expected_answer,

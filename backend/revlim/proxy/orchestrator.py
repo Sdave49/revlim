@@ -9,7 +9,7 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import anyio
@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from revlim.config import RevLimSettings
+from revlim.core.usage import aggregate_logical_usage
 from revlim.detector import DetectorConfig, Embedder, RevLimDetector, StepDecision
 from revlim.proxy.adapters import ProviderAdapter, _merge_usage, get_adapter, request_has_tools
 from revlim.proxy.capabilities import (
@@ -122,6 +123,10 @@ class _RequestLifecycle:
     call2_attempts: int = 0
     finish_reason: str | None = None
     usage: dict[str, Any] | None = None
+    call1_usage_raw: dict[str, Any] | None = None
+    call2_usage_raw: dict[str, Any] | None = None
+    retry_usages_raw: list[dict[str, Any]] = field(default_factory=list)
+    usage_ledger: dict[str, Any] | None = None
     outcome: str = "completed"
     completed_normally: bool = False
     active_decremented: bool = False
@@ -146,6 +151,19 @@ class _RequestLifecycle:
         try:
             if not self.finalized:
                 self.finalized = True
+                c1_raw = (
+                    self.call1_usage_raw
+                    if self.call1_usage_raw is not None
+                    else (None if self.intervened else self.usage)
+                )
+                ledger = aggregate_logical_usage(
+                    c1_raw,
+                    self.call2_usage_raw,
+                    retries=self.retry_usages_raw,
+                    est_call1_reasoning_tokens=self.detector.est_tokens_total,
+                    call1_aborted=self.intervened,
+                )
+                self.usage_ledger = ledger.to_dict()
                 complete_env = build_stream_complete_envelope(
                     request_id=self.request_id,
                     outcome=self.outcome,
@@ -160,6 +178,7 @@ class _RequestLifecycle:
                     call2_attempts=self.call2_attempts,
                     finish_reason=self.finish_reason,
                     usage=self.usage,
+                    usage_ledger=self.usage_ledger,
                     settings=self.orchestrator.settings,
                     extra_secrets=self.extra_secrets,
                 )
@@ -873,6 +892,7 @@ class ProxyOrchestrator:
                 call1_model = norm.model
             if norm.usage is not None:
                 call1_usage = norm.usage
+                lifecycle.call1_usage_raw = copy_usage_or_none(norm.usage)
                 lifecycle.usage = norm.usage
             if norm.finish_reason is not None:
                 lifecycle.finish_reason = norm.finish_reason
@@ -1113,6 +1133,9 @@ class ProxyOrchestrator:
 
                 def rewrite_and_record_call2(raw_payload: Mapping[str, Any]) -> bytes:
                     nonlocal call2_finish_seen, final_usage, call2_saw_usage
+                    raw_c2_norm = adapter.extract_chunk(raw_payload)
+                    if raw_c2_norm.usage is not None:
+                        lifecycle.call2_usage_raw = copy_usage_or_none(raw_c2_norm.usage)
                     rewritten = adapter.rewrite_call2_chunk(
                         raw_payload,
                         call1_id=resolved_id,
@@ -1150,6 +1173,9 @@ class ProxyOrchestrator:
                 call2_finish_seen = False
 
                 for attempt in range(self.settings.call2_max_retries + 1):
+                    if attempt > 0 and lifecycle.call2_usage_raw is not None:
+                        lifecycle.retry_usages_raw.append(lifecycle.call2_usage_raw)
+                        lifecycle.call2_usage_raw = None
                     lifecycle.call2_attempts = attempt + 1
                     try:
                         c2_req = self.http_client.build_request(
@@ -1244,6 +1270,7 @@ class ProxyOrchestrator:
                             base_call1_usage,
                             None,
                             est_call1_reasoning_tokens=est_c1_tokens,
+                            call1_aborted=True,
                         )
                         lifecycle.usage = final_usage
                     yield _build_synthetic_chunk_bytes(
