@@ -112,3 +112,19 @@ def test_v3_live_harness_handles_429_retry_and_all_four_buckets(tmp_path: Path) 
     assert "sk-secret-unit-test-token-9999" not in summary_json_text
     assert "sk-secret-unit-test-token-9999" not in report_md_text
     assert "| `active` |" in report_md_text
+
+
+def test_extra_upstream_hosts_accepts_csv_and_json_env(monkeypatch) -> None:
+    from revlim.config import RevLimSettings
+
+    monkeypatch.setenv("REVLIM_EXTRA_UPSTREAM_HOSTS", "coarena.ai, openrouter.ai")
+    s_csv = RevLimSettings(offline_tier0=True)
+    assert tuple(s_csv.extra_upstream_hosts) == ("coarena.ai", "openrouter.ai")
+
+    monkeypatch.setenv("REVLIM_EXTRA_UPSTREAM_HOSTS", '["nexrouter.io", "api.custom.dev"]')
+    s_json = RevLimSettings(offline_tier0=True)
+    assert tuple(s_json.extra_upstream_hosts) == ("nexrouter.io", "api.custom.dev")
+
+    monkeypatch.setenv("REVLIM_EXTRA_UPSTREAM_HOSTS", "")
+    s_empty = RevLimSettings(offline_tier0=True)
+    assert tuple(s_empty.extra_upstream_hosts) == ()

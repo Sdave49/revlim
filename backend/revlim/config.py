@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import re
 import secrets
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BeforeValidator, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18789
@@ -145,6 +146,42 @@ def scrub_headers(
     return cleaned
 
 
+
+def _parse_extra_hosts(value: Any) -> Any:
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return ()
+        if raw.startswith("["):
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    items = [str(x).strip().lower() for x in parsed if str(x).strip()]
+                    return tuple(items)
+            except json.JSONDecodeError:
+                pass
+        items = [part.strip().lower() for part in raw.split(",") if part.strip()]
+        return tuple(items)
+    if isinstance(value, (list, tuple, set)):
+        joined = ",".join(str(x) for x in value).strip()
+        if joined.startswith("[") and joined.endswith("]"):
+            try:
+                parsed = json.loads(joined)
+                if isinstance(parsed, list):
+                    items = [str(x).strip().lower() for x in parsed if str(x).strip()]
+                    return tuple(items) if isinstance(value, tuple) else items
+            except json.JSONDecodeError:
+                pass
+        items = [str(x).strip().lower() for x in value if str(x).strip()]
+        return tuple(items)
+    return value
+
+
+_ExtraHostsType = Annotated[tuple[str, ...], NoDecode, BeforeValidator(_parse_extra_hosts)]
+
+
 class RevLimSettings(BaseSettings):
     """Runtime settings for RevLim local proxy and Control Room."""
 
@@ -162,7 +199,7 @@ class RevLimSettings(BaseSettings):
     mode: Literal["observe", "active"] = "active"
     upstream_base_url: str = DEFAULT_UPSTREAM_BASE_URL
     allowed_upstream_hosts: tuple[str, ...] = DEFAULT_ALLOWED_UPSTREAM_HOSTS
-    extra_upstream_hosts: tuple[str, ...] = ()
+    extra_upstream_hosts: _ExtraHostsType = ()
     allow_insecure_http_non_loopback: bool = False
     max_request_body_bytes: int = Field(default=50 * 1024 * 1024, ge=1024)
     cors_allowed_origins: tuple[str, ...] = DEFAULT_CORS_ALLOWED_ORIGINS
