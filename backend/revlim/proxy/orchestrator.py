@@ -9,9 +9,8 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
 
 import anyio
 import httpx
@@ -19,14 +18,27 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.types import Receive, Scope, Send
 
 from revlim.config import RevLimSettings
+from revlim.core.usage import aggregate_logical_usage
 from revlim.detector import DetectorConfig, Embedder, RevLimDetector, StepDecision
+from revlim.detector.breakeven import BreakEvenInput, evaluate_call2_breakeven
+from revlim.detector.policy import (
+    CalibrationProfileRegistry,
+    InterventionPolicyMode,
+    PolicyEvaluationInput,
+    SignalDriftMonitor,
+    TraceFormatProfile,
+    classify_trace_profile,
+    evaluate_intervention_policy,
+)
 from revlim.proxy.adapters import ProviderAdapter, _merge_usage, get_adapter, request_has_tools
 from revlim.proxy.capabilities import (
     CapabilityDecision,
     CapabilityMode,
+    ProviderKind,
     classify_capability,
     detect_provider,
 )
+from revlim.proxy.providers import infer_upstream_base_url, join_provider_url
 from revlim.proxy.security import (
     UpstreamSecurityError,
     extract_caller_secrets,
@@ -71,11 +83,8 @@ async def _safe_close_response(resp: httpx.Response | None) -> None:
 
 
 def _join_chat_completions_url(base_url: str) -> str:
-    parts = urlsplit(base_url)
-    clean_path = parts.path.rstrip("/")
-    if not clean_path.endswith("/chat/completions"):
-        clean_path = f"{clean_path}/chat/completions" if clean_path else "/chat/completions"
-    return urlunsplit((parts.scheme, parts.netloc, clean_path, parts.query, ""))
+    """Join a validated base URL with chat/completions without double-/v1 bugs."""
+    return join_provider_url(base_url, "v1/chat/completions")
 
 
 def _build_synthetic_chunk_bytes(
@@ -125,6 +134,12 @@ class _RequestLifecycle:
     call2_attempts: int = 0
     finish_reason: str | None = None
     usage: dict[str, Any] | None = None
+    call1_usage_raw: dict[str, Any] | None = None
+    call2_usage_raw: dict[str, Any] | None = None
+    retry_usages_raw: list[dict[str, Any]] = field(default_factory=list)
+    usage_ledger: dict[str, Any] | None = None
+    policy_decision: dict[str, Any] | None = None
+    intervention_stage: dict[str, Any] | None = None
     outcome: str = "completed"
     completed_normally: bool = False
     active_decremented: bool = False
@@ -149,6 +164,28 @@ class _RequestLifecycle:
         try:
             if not self.finalized:
                 self.finalized = True
+                c1_raw = (
+                    self.call1_usage_raw
+                    if self.call1_usage_raw is not None
+                    else (None if self.intervened else self.usage)
+                )
+                ledger = aggregate_logical_usage(
+                    c1_raw,
+                    self.call2_usage_raw,
+                    retries=self.retry_usages_raw,
+                    est_call1_reasoning_tokens=self.detector.est_tokens_total,
+                    call1_aborted=self.intervened,
+                )
+                self.usage_ledger = ledger.to_dict()
+                seg_delay = self.detector.segmenter_delay_report()
+                last_m = self.detector.last_metrics
+                if last_m is not None:
+                    self.orchestrator.drift_monitor.record(
+                        self.capability.model,
+                        phi_max=last_m.phi_max,
+                        q_ratio=last_m.q_ratio,
+                        identifier_novelty_ratio=last_m.identifier_novelty_ratio,
+                    )
                 complete_env = build_stream_complete_envelope(
                     request_id=self.request_id,
                     outcome=self.outcome,
@@ -163,6 +200,10 @@ class _RequestLifecycle:
                     call2_attempts=self.call2_attempts,
                     finish_reason=self.finish_reason,
                     usage=self.usage,
+                    usage_ledger=self.usage_ledger,
+                    policy_decision=self.policy_decision,
+                    intervention_stage=self.intervention_stage,
+                    segmenter_delay=seg_delay,
                     settings=self.orchestrator.settings,
                     extra_secrets=self.extra_secrets,
                 )
@@ -256,6 +297,8 @@ class ProxyOrchestrator:
         self.trace_store = trace_store
         self._detector_factory = detector_factory
         self.active_requests: int = 0
+        self.calibration_registry = CalibrationProfileRegistry()
+        self.drift_monitor = SignalDriftMonitor()
 
     def _create_detector(self, *, tools_present: bool) -> RevLimDetector:
         cfg = DetectorConfig(tools_present=tools_present)
@@ -272,11 +315,19 @@ class ProxyOrchestrator:
         *,
         payload: dict[str, Any],
         incoming_headers: Mapping[str, str],
+        upstream_override: str | None = None,
+        raw_body: bytes | None = None,
     ) -> JSONResponse | StreamingResponse:
         """Process /v1/chat/completions with pre-parsed JSON body."""
         request_id = f"req-{uuid.uuid4().hex[:16]}"
         extra_secrets = extract_caller_secrets(incoming_headers)
-        raw_upstream = incoming_headers.get("x-revlim-upstream", self.settings.upstream_base_url)
+        raw_upstream = infer_upstream_base_url(
+            headers=incoming_headers,
+            settings=self.settings,
+            model=str(payload.get("model") or ""),
+            path="/v1/chat/completions",
+            explicit_override=upstream_override,
+        )
 
         try:
             validated_base = validate_upstream_url(raw_upstream, self.settings)
@@ -304,7 +355,11 @@ class ProxyOrchestrator:
         )
         tools_present = request_has_tools(payload)
         stream_requested = bool(payload.get("stream", False))
-        stream_upgraded = (not stream_requested) and capability.allows_any_intervention
+        stream_upgraded = (
+            (not stream_requested)
+            and capability.allows_any_intervention
+            and self.settings.allow_non_streaming_upgrade
+        )
 
         target_url = _join_chat_completions_url(validated_base)
         upstream_headers = adapter.build_upstream_headers(incoming_headers, self.settings)
@@ -344,6 +399,20 @@ class ProxyOrchestrator:
                 recorded_events,
             )
 
+            raw_forward_body: bytes | None = (
+                raw_body
+                if (
+                    raw_body is not None
+                    and not stream_upgraded
+                    and upstream_payload == payload
+                )
+                else None
+            )
+            if raw_forward_body is not None and not any(
+                k.lower() == "content-type" for k in upstream_headers
+            ):
+                upstream_headers = {**upstream_headers, "Content-Type": "application/json"}
+
             if not stream_requested and not stream_upgraded:
                 return await self._handle_direct_non_streaming(
                     lifecycle=lifecycle,
@@ -351,15 +420,24 @@ class ProxyOrchestrator:
                     upstream_headers=upstream_headers,
                     upstream_payload=upstream_payload,
                     adapter=adapter,
+                    raw_body=raw_forward_body,
                 )
 
             try:
-                call1_req = self.http_client.build_request(
-                    "POST",
-                    target_url,
-                    headers=upstream_headers,
-                    json=upstream_payload,
-                )
+                if raw_forward_body is not None:
+                    call1_req = self.http_client.build_request(
+                        "POST",
+                        target_url,
+                        headers=upstream_headers,
+                        content=raw_forward_body,
+                    )
+                else:
+                    call1_req = self.http_client.build_request(
+                        "POST",
+                        target_url,
+                        headers=upstream_headers,
+                        json=upstream_payload,
+                    )
                 call1_resp = await self.http_client.send(call1_req, stream=True)
                 lifecycle.call1_resp = call1_resp
             except asyncio.CancelledError:
@@ -487,14 +565,23 @@ class ProxyOrchestrator:
         upstream_headers: dict[str, str],
         upstream_payload: dict[str, Any],
         adapter: ProviderAdapter,
+        raw_body: bytes | None = None,
     ) -> JSONResponse:
         try:
-            req = self.http_client.build_request(
-                "POST",
-                target_url,
-                headers=upstream_headers,
-                json=upstream_payload,
-            )
+            if raw_body is not None:
+                req = self.http_client.build_request(
+                    "POST",
+                    target_url,
+                    headers=upstream_headers,
+                    content=raw_body,
+                )
+            else:
+                req = self.http_client.build_request(
+                    "POST",
+                    target_url,
+                    headers=upstream_headers,
+                    json=upstream_payload,
+                )
             resp = await self.http_client.send(req, stream=True)
             lifecycle.call1_resp = resp
             if 300 <= resp.status_code < 400:
@@ -675,6 +762,9 @@ class ProxyOrchestrator:
         reasoning_char_total = 0
         max_retained_reasoning = self.settings.call2_max_reasoning_chars * 2
 
+        call1_started_at = time.perf_counter()
+        call1_wall_ms: float | None = None
+        cancel_ms: float | None = None
         call1_id: str | None = None
         call1_created: int | None = None
         call1_model: str = str(original_payload.get("model") or "")
@@ -836,6 +926,7 @@ class ProxyOrchestrator:
                 call1_model = norm.model
             if norm.usage is not None:
                 call1_usage = norm.usage
+                lifecycle.call1_usage_raw = copy_usage_or_none(norm.usage)
                 lifecycle.usage = norm.usage
             if norm.finish_reason is not None:
                 lifecycle.finish_reason = norm.finish_reason
@@ -1027,10 +1118,132 @@ class ProxyOrchestrator:
                                     lifecycle.outcome = "observe_exit"
                                 continue
 
+                        reasoning_text = "".join(reasoning_chunks)
+                        r_prof = classify_trace_profile(reasoning_text)
+                        msg_sample = _extract_messages_text_sample(original_payload)
+                        m_prof = classify_trace_profile(msg_sample) if msg_sample else None
+                        combined_inj = tuple(
+                            dict.fromkeys(
+                                r_prof.injection_matches
+                                + (m_prof.injection_matches if m_prof is not None else ())
+                            )
+                        )
+                        trace_prof = TraceFormatProfile(
+                            language_family=r_prof.language_family,
+                            non_latin_ratio=r_prof.non_latin_ratio,
+                            accented_latin_ratio=r_prof.accented_latin_ratio,
+                            code_heavy=r_prof.code_heavy,
+                            json_heavy=r_prof.json_heavy,
+                            symbolic_math_heavy=r_prof.symbolic_math_heavy,
+                            outside_english_calibration=r_prof.outside_english_calibration,
+                            prompt_injection_detected=bool(combined_inj),
+                            injection_matches=combined_inj,
+                        )
+                        policy_mode_val = (
+                            InterventionPolicyMode.OBSERVE
+                            if proxy_mode == "observe"
+                            else InterventionPolicyMode(self.settings.intervention_policy)
+                        )
+                        last_m = detector.last_metrics
+                        est_prompt_tok = (
+                            int(call1_usage.get("prompt_tokens") or 0)
+                            if isinstance(call1_usage, Mapping)
+                            else max(1, len(msg_sample) // 4)
+                        )
+                        native_providers = (
+                            ProviderKind.VLLM,
+                            ProviderKind.LLAMACPP,
+                            ProviderKind.OLLAMA,
+                        )
+                        supports_native = active_capability.provider in native_providers
+                        be_eval = evaluate_call2_breakeven(
+                            BreakEvenInput(
+                                model=call1_model or active_capability.model,
+                                prompt_tokens=est_prompt_tok,
+                                prefix_reasoning_tokens=detector.est_tokens_total,
+                                expected_remaining_loop_tokens=max(
+                                    200, detector.est_tokens_total
+                                ),
+                                supports_inplace_close=(
+                                    policy_mode_val == InterventionPolicyMode.RUNTIME_NATIVE
+                                    and supports_native
+                                ),
+                            )
+                        )
+                        cal_prof = self.calibration_registry.resolve(
+                            call1_model or active_capability.model
+                        )
+                        drift_st = self.drift_monitor.check(
+                            call1_model or active_capability.model,
+                            profile=cal_prof,
+                        )
+                        cfg = self.settings
+                        policy_dec = evaluate_intervention_policy(
+                            PolicyEvaluationInput(
+                                policy_mode=policy_mode_val,
+                                candidate_decision=str(triggered_decision),
+                                capability_allows_intervention=(
+                                    active_capability.allows_any_intervention
+                                ),
+                                embedder_load_status=self.embedder.load_status,
+                                phi_max=last_m.phi_max if last_m is not None else 0.0,
+                                jaccard_max=last_m.jaccard_max if last_m is not None else 0.0,
+                                q_ratio=last_m.q_ratio if last_m is not None else 1.0,
+                                identifier_novelty_ratio=(
+                                    last_m.identifier_novelty_ratio
+                                    if last_m is not None
+                                    else 0.0
+                                ),
+                                provisional_answer_seen=(
+                                    last_m.provisional_answer_seen
+                                    if last_m is not None
+                                    else False
+                                ),
+                                reflection_hit=(
+                                    last_m.reflection_hit if last_m is not None else False
+                                ),
+                                tools_present=detector.config.tools_present,
+                                trace_profile=trace_prof,
+                                breakeven_decision=(
+                                    be_eval if cfg.enforce_breakeven_gate else None
+                                ),
+                                calibration_profile=cal_prof,
+                                drift_status=drift_st,
+                                abstain_on_fallback_backend=cfg.abstain_on_fallback_embedder,
+                                abstain_on_uncalibrated_format=(
+                                    cfg.abstain_on_uncalibrated_format
+                                ),
+                                require_verified_model_profile=(
+                                    cfg.require_verified_model_profile
+                                ),
+                                supports_runtime_native=supports_native,
+                            )
+                        )
+                        lifecycle.policy_decision = {
+                            **policy_dec.to_dict(),
+                            "breakeven_estimate": {
+                                "allow": be_eval.allow,
+                                "reason": be_eval.reason,
+                                "net_saved_usd": round(be_eval.net_saved_usd, 8),
+                                "net_saved_ms": round(be_eval.net_saved_ms, 2),
+                                "enforced": cfg.enforce_breakeven_gate,
+                            },
+                        }
+                        if not policy_dec.allow_intervention:
+                            disarmed = True
+                            lifecycle.exit_decision = str(triggered_decision)
+                            lifecycle.fail_open_reason = policy_dec.abstain_reason
+                            if lifecycle.outcome == "completed":
+                                lifecycle.outcome = "abstained"
+                            continue
+
                         lifecycle.intervened = True
                         lifecycle.exit_decision = str(triggered_decision)
                         lifecycle.outcome = "active_exit"
+                        call1_wall_ms = (time.perf_counter() - call1_started_at) * 1000.0
+                        cancel_start = time.perf_counter()
                         await lifecycle.close_call1()
+                        cancel_ms = (time.perf_counter() - cancel_start) * 1000.0
                         break
 
                     if stop_loop:
@@ -1073,9 +1286,27 @@ class ProxyOrchestrator:
                 final_usage = base_call1_usage
                 call2_saw_usage = False
                 was_inline_think = inline_think_active
+                call2_started_at = time.perf_counter()
+                call2_first_token_at: float | None = None
+                call2_output_chars = 0
+                call2_relapse_chars = 0
 
                 def rewrite_and_record_call2(raw_payload: Mapping[str, Any]) -> bytes:
                     nonlocal call2_finish_seen, final_usage, call2_saw_usage
+                    nonlocal call2_first_token_at, call2_output_chars, call2_relapse_chars
+                    raw_c2_norm = adapter.extract_chunk(raw_payload)
+                    if raw_c2_norm.reasoning_text:
+                        call2_relapse_chars += len(raw_c2_norm.reasoning_text)
+                        if call2_first_token_at is None:
+                            call2_first_token_at = time.perf_counter()
+                    if raw_c2_norm.content_text:
+                        if "<think>" in raw_c2_norm.content_text:
+                            call2_relapse_chars += len(raw_c2_norm.content_text)
+                        call2_output_chars += len(raw_c2_norm.content_text)
+                        if call2_first_token_at is None:
+                            call2_first_token_at = time.perf_counter()
+                    if raw_c2_norm.usage is not None:
+                        lifecycle.call2_usage_raw = copy_usage_or_none(raw_c2_norm.usage)
                     rewritten = adapter.rewrite_call2_chunk(
                         raw_payload,
                         call1_id=resolved_id,
@@ -1113,6 +1344,9 @@ class ProxyOrchestrator:
                 call2_finish_seen = False
 
                 for attempt in range(self.settings.call2_max_retries + 1):
+                    if attempt > 0 and lifecycle.call2_usage_raw is not None:
+                        lifecycle.retry_usages_raw.append(lifecycle.call2_usage_raw)
+                        lifecycle.call2_usage_raw = None
                     lifecycle.call2_attempts = attempt + 1
                     try:
                         c2_req = self.http_client.build_request(
@@ -1207,6 +1441,7 @@ class ProxyOrchestrator:
                             base_call1_usage,
                             None,
                             est_call1_reasoning_tokens=est_c1_tokens,
+                            call1_aborted=True,
                         )
                         lifecycle.usage = final_usage
                     yield _build_synthetic_chunk_bytes(
@@ -1220,6 +1455,30 @@ class ProxyOrchestrator:
                 if not call2_emitted_done:
                     yield b"data: [DONE]\n\n"
 
+                call2_wall_ms = (time.perf_counter() - call2_started_at) * 1000.0
+                call2_ttft_ms = (
+                    round((call2_first_token_at - call2_started_at) * 1000.0, 2)
+                    if call2_first_token_at is not None
+                    else None
+                )
+                relapsed = call2_relapse_chars > 0
+                lifecycle.intervention_stage = {
+                    "policy_mode": self.settings.intervention_policy,
+                    "call1_est_reasoning_tokens": est_c1_tokens,
+                    "call1_wall_ms": (
+                        round(call1_wall_ms, 2) if call1_wall_ms is not None else None
+                    ),
+                    "cancel_ms": round(cancel_ms, 3) if cancel_ms is not None else None,
+                    "call2_attempts": lifecycle.call2_attempts,
+                    "call2_retries": max(0, lifecycle.call2_attempts - 1),
+                    "call2_ttft_ms": call2_ttft_ms,
+                    "call2_wall_ms": round(call2_wall_ms, 2),
+                    "call2_output_chars": call2_output_chars,
+                    "call2_relapse_chars": call2_relapse_chars,
+                    "call2_reasoning_relapsed": relapsed,
+                    "call2_concise_followed": (not relapsed) and (0 < call2_output_chars <= 1024),
+                }
+
             lifecycle.completed_normally = True
         except asyncio.CancelledError:
             lifecycle.outcome = "client_disconnected"
@@ -1232,6 +1491,41 @@ class ProxyOrchestrator:
         finally:
             with anyio.move_on_after(_CLEANUP_SHIELD_TIMEOUT_S, shield=True):
                 await lifecycle.cleanup()
+
+
+def _extract_messages_text_sample(
+    payload: Mapping[str, Any],
+    *,
+    max_chars: int = 8000,
+) -> str:
+    """Safely extract recent user/tool/system text for prompt-injection screening."""
+    msgs = payload.get("messages")
+    if not isinstance(msgs, list):
+        return ""
+    parts: list[str] = []
+    total = 0
+    for msg in msgs:
+        if not isinstance(msg, Mapping):
+            continue
+        content = msg.get("content")
+        if isinstance(content, str):
+            text = content
+        elif isinstance(content, list):
+            chunks = [
+                str(block.get("text") or "")
+                for block in content
+                if isinstance(block, Mapping) and isinstance(block.get("text"), str)
+            ]
+            text = "\n".join(chunks)
+        else:
+            continue
+        if text:
+            parts.append(text)
+            total += len(text)
+            if total >= max_chars:
+                break
+    joined = "\n".join(parts)
+    return joined[-max_chars:] if len(joined) > max_chars else joined
 
 
 def copy_usage_or_none(usage: Mapping[str, Any] | None) -> dict[str, Any] | None:

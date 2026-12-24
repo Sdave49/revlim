@@ -2030,8 +2030,9 @@ async def test_inline_think_edge_cases_call2_closer_and_multi_chunk_usage(
     ][-1]
     est_r = complete["payload"]["est_reasoning_tokens"]
     final_usage = events[-2]["usage"]
-    assert final_usage["prompt_tokens"] == 50
+    assert final_usage["prompt_tokens"] == 550
     assert final_usage["completion_tokens"] == est_r + 5
+    assert final_usage["total_tokens"] == 550 + est_r + 5
     assert final_usage["completion_tokens_details"]["reasoning_tokens"] == est_r
     _validate_telemetry_envelopes(app.state.telemetry_hub.recent_events)
 
@@ -2203,7 +2204,7 @@ async def test_hardened_security_middleware_redaction_origin_urls_and_cli_loggin
 
         # Verify short cookie v=1 did NOT turn "1" into "[REDACTED]" in trace JSON
         trace_text = (tmp_path / "traces" / "revlim_traces.jsonl").read_text(encoding="utf-8")
-        assert '"schema_version": "1.0.0"' in trace_text
+        assert '"schema_version": "2.0.0"' in trace_text
         for leaked in (non_sk_bearer, short_api_key, cookie_secret):
             assert leaked not in trace_text
 

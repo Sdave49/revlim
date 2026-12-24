@@ -12,7 +12,7 @@ RevLim is a CPU-only, OpenAI-compatible local streaming proxy that detects reaso
 3. **SSE Normalization & State Machine (`backend/revlim/proxy/orchestrator.py`, `adapters.py`):** Streams upstream chunks through `INIT -> THINKING -> ...` states, separates reasoning traces from visible output, handles tool calls cleanly, and flushes any buffered reasoning trace when leaving `THINKING` (fixed in `0.1.1`).
 4. **Real-Time CPU Detector (`backend/revlim/detector/`):** Evaluates completed reasoning steps within a sub-15 ms budget (typically ~1?4 ms P99 in observed runs) across:
    - Lexical repetition & reflection surge (`rpdi_lex`, `jaccard_max`, `lexical.py` ? single-pass $O(N)$ brace scanner for `\boxed{...}` fixed in `0.1.1`).
-   - Semantic geometry & progress (`phi_max`, `q_ratio`, `k_rev`, `ner_ratio`).
+   - Semantic geometry & progress (`phi_max`, `q_ratio`, `k_rev`, `identifier_novelty_ratio`).
    - Provisional answer detection & pivot protection (`pivot_protected` suppresses premature exits during genuine self-correction).
 5. **Fail-Open Safety & Active Intervention:** In `observe_baseline`, decisions are logged without mutating the stream. In `revlim_active` (`GATED_ACTIVE`), repeated stall signals after a provisional cue can trigger `LOOP_BREAKER_EXIT`; errors, timeouts, or unsupported trace modes (`WATCHDOG_ONLY`) fall back safely to passthrough.
 6. **Telemetry Broadcast (`docs/TELEMETRY_SCHEMA.json`):** Emits structured JSON events (`session_status`, `request_started`, `step_evaluated`, `pivot_protected`, `exit_triggered`, `stream_complete`) over WebSocket to the Control Room UI and writes artifacts (`items.jsonl`, `telemetry.jsonl`, `pareto_report.md`) in benchmark runs.

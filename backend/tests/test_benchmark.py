@@ -533,7 +533,7 @@ async def test_checkpoint_resume_and_verify_recorded_tamper_detection(tmp_path: 
         (resume_dir / "summary.json").read_text(encoding="utf-8"), encoding="utf-8"
     )
     (bad_sum_dir / "telemetry.jsonl").write_text(
-        bad_tel_text + '{"schema_version":"1.0.0","event_type":"bogus"}\n', encoding="utf-8"
+        bad_tel_text + '{"schema_version":"2.0.0","event_type":"bogus"}\n', encoding="utf-8"
     )
     rep_tel = verify_recorded_artifacts(bad_sum_dir, repo_root=REPO_ROOT)
     assert rep_tel.valid is False

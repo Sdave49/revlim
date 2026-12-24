@@ -98,7 +98,7 @@ export async function probeLiveHealth(
     record_traces: Boolean(d.record_traces),
     active_requests: typeof d.active_requests === "number" ? d.active_requests : 0,
     trace_count: typeof d.trace_count === "number" ? d.trace_count : 0,
-    schema_version: typeof d.schema_version === "string" ? d.schema_version : "1.0.0",
+    schema_version: typeof d.schema_version === "string" ? d.schema_version : "2.0.0",
   };
 }
 
@@ -400,4 +400,102 @@ export class LiveTelemetryClient {
       }, delay);
     };
   }
+}
+
+
+export interface LiveSeatbeltStatus {
+  mode: string;
+  active_sessions: number;
+  spend: {
+    hourly_usd: number;
+    daily_usd: number;
+    session_cap_usd: number | null;
+    hourly_cap_usd: number | null;
+    daily_cap_usd: number | null;
+  };
+  receipt_today: {
+    requests_total: number;
+    shadow_requests: number;
+    active_requests: number;
+    actual_spend_usd: number;
+    saved_usd: number;
+    shadow_would_save_usd: number;
+    saved_tokens: number;
+    shadow_would_save_tokens: number;
+    reasoning_loops_caught: number;
+    agent_doom_loops_caught: number;
+    output_loops_caught: number;
+    noise_chars_trimmed: number;
+    cache_hits: number;
+    cache_busts: number;
+    failovers: number;
+    budget_blocks: number;
+  };
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function asOptNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export async function fetchLiveSeatbeltStatus(
+  proxyUrl: string,
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<LiveSeatbeltStatus> {
+  assertLiveEnabled();
+  const validated = validateLoopbackProxyUrl(proxyUrl);
+  if (!validated.ok) {
+    throw new Error(validated.error);
+  }
+  const token = sessionToken.trim();
+  const res = await fetchJsonWithTimeout(
+    `${validated.httpUrl}/api/v2/seatbelt/status`,
+    {
+      method: "GET",
+      headers: {
+        "X-RevLim-Token": token,
+      },
+    },
+    token,
+    signal,
+  );
+  if (!res.ok || !isPlainObject(res.data)) {
+    throw new Error(`Seatbelt status failed (HTTP ${res.status}).`);
+  }
+  const d = res.data;
+  const spend = isPlainObject(d.spend) ? d.spend : {};
+  const rec = isPlainObject(d.receipt_today) ? d.receipt_today : {};
+  return {
+    mode: typeof d.mode === "string" ? d.mode : "shadow",
+    active_sessions: asNumber(d.active_sessions),
+    spend: {
+      hourly_usd: asNumber(spend.hourly_usd),
+      daily_usd: asNumber(spend.daily_usd),
+      session_cap_usd: asOptNumber(spend.session_cap_usd),
+      hourly_cap_usd: asOptNumber(spend.hourly_cap_usd),
+      daily_cap_usd: asOptNumber(spend.daily_cap_usd),
+    },
+    receipt_today: {
+      requests_total: asNumber(rec.requests_total),
+      shadow_requests: asNumber(rec.shadow_requests),
+      active_requests: asNumber(rec.active_requests),
+      actual_spend_usd: asNumber(rec.actual_spend_usd),
+      saved_usd: asNumber(rec.saved_usd),
+      shadow_would_save_usd: asNumber(rec.shadow_would_save_usd),
+      saved_tokens: asNumber(rec.saved_tokens),
+      shadow_would_save_tokens: asNumber(rec.shadow_would_save_tokens),
+      reasoning_loops_caught: asNumber(rec.reasoning_loops_caught),
+      agent_doom_loops_caught: asNumber(rec.agent_doom_loops_caught),
+      output_loops_caught: asNumber(rec.output_loops_caught),
+      noise_chars_trimmed: asNumber(rec.noise_chars_trimmed),
+      cache_hits: asNumber(rec.cache_hits),
+      cache_busts: asNumber(rec.cache_busts),
+      failovers: asNumber(rec.failovers),
+      budget_blocks: asNumber(rec.budget_blocks),
+    },
+  };
 }

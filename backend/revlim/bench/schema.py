@@ -196,6 +196,19 @@ class ItemExecutionResult(BaseModel):
     ] = "none"
     completion_tokens: int = Field(default=0, ge=0)
     prompt_tokens: int = Field(default=0, ge=0)
+    est_reasoning_tokens: int = Field(default=0, ge=0)
+    exact_usage_reasoning_tokens: int = Field(default=0, ge=0)
+    reasoning_estimation_method: Literal["ceil_chars_div_4", "none"] = "none"
+    total_billed_tokens: int = Field(default=0, ge=0)
+    usage_provenance: Literal[
+        "provider_exact",
+        "estimated_char4",
+        "estimated_aborted_stream",
+        "partial_estimated",
+        "partial_missing",
+        "missing",
+    ] = "missing"
+    usage_ledger: dict[str, Any] | None = None
     wall_latency_ms: float = Field(default=0.0, ge=0.0)
     detector_eval_ms_values: list[float] = Field(default_factory=list)
     expected_answer: str

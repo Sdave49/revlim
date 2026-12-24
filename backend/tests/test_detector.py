@@ -135,7 +135,7 @@ def test_lexical_analyzer_4class_rpdi_jaccard_cue_and_entities() -> None:
         "uncertainty",
         "retrospective_revision",
     }
-    assert m2.ner_ratio == 0.0  # x=10, 10, y=20, 20 were already seen.
+    assert m2.identifier_novelty_ratio == 0.0  # x=10, 10, y=20, 20 were already seen.
 
     # Near-repeat triggers high 4-gram Jaccard and provisional answer cue latches permanently.
     m3 = lex.analyze_step(surge_step + " Final answer: 10.", step_index=3)
@@ -147,7 +147,8 @@ def test_lexical_analyzer_4class_rpdi_jaccard_cue_and_entities() -> None:
         step_index=4,
     )
     assert m4.provisional_answer_seen is True  # Latched from step 3.
-    assert m4.ner_ratio == 1.0  # All new entities: 3/8, 4, solve_matrix? (alnum/frac/eq/num)
+    # All new identifiers/numbers: 3/8, 4, solve_matrix, z12, 99
+    assert m4.identifier_novelty_ratio == 1.0
 
 
 def test_lexical_closed_code_fence_latches_provisional_answer() -> None:
@@ -345,7 +346,7 @@ def test_engine_pivot_protection_resets_strikes_on_genuine_self_correction() -> 
     step_validator.validate(pivot_eval.to_step_metrics_dict())
     assert pivot_eval.metrics.decision == StepDecision.PIVOT_PROTECTED
     assert pivot_eval.metrics.consecutive_strikes == 0
-    assert pivot_eval.metrics.ner_ratio >= 0.35
+    assert pivot_eval.metrics.identifier_novelty_ratio >= 0.35
     assert pivot_eval.answer_changed is True
     assert pivot_eval.should_exit is False
 

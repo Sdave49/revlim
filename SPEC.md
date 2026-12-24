@@ -6,7 +6,7 @@
 - **Frontend:** Node 24/26 LTS, React, TypeScript, Vite, Vitest; dual builds (`live` and `--mode demo` for Vercel).
 - **Bind:** `127.0.0.1:18789`.
 
-## 2. Detection Engine: RevLim-GSR (<5 ms P99 CPU Budget)
+## 2. Detection Engine: RevLim-GSR (Single-Step CPU Budget: 15 ms soft / 25 ms hard; <5 ms is an aspirational target)
 1. **Segmenter:** Emit on `\n\n` at `>=200` chars or force-split at sentence boundary before `1,000` chars; merge `<200` char fragments.
 2. **Grace & Provisional-Answer Gate:** Disarmed until `est_tokens >= 256` (`512` with `tools`), `completed_steps >= 3`, and `provisional_answer_seen == True`.
 3. **Signals:** 4-class reflection lexicon + plaintext `RPDI_lex` + char 4-gram Jaccard (`6`-step window), `model2vec` (`blink-8M`, L2-normalized, preloaded in `lifespan`, Tier-0 fallback), and NumPy unit-sphere geometry (`Q_t`, `K_rev`, `phi_t` over `W_g = 4`).

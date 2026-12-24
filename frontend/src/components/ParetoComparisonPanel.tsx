@@ -557,8 +557,25 @@ export function ParetoComparisonPanel({
                           arm.reasoning_tokens_saved_pct > 0 ? "tone-emerald" : ""
                         }
                       >
-                        {arm.reasoning_tokens_saved_pct >= 0 ? "+" : ""}
-                        {formatPct(arm.reasoning_tokens_saved_pct)}
+                        <div>
+                          {arm.reasoning_tokens_saved_pct >= 0 ? "+" : ""}
+                          {formatPct(arm.reasoning_tokens_saved_pct)}
+                        </div>
+                        {typeof arm.net_billed_tokens_saved_pct === "number" &&
+                          typeof arm.mean_total_billed_tokens === "number" &&
+                          arm.mean_total_billed_tokens > 0 && (
+                            <div
+                              className={`cell-sub ${
+                                arm.net_billed_tokens_saved_pct < -0.01
+                                  ? "tone-danger"
+                                  : ""
+                              }`}
+                            >
+                              Net billed:{" "}
+                              {arm.net_billed_tokens_saved_pct >= 0 ? "+" : ""}
+                              {formatPct(arm.net_billed_tokens_saved_pct)}
+                            </div>
+                          )}
                       </td>
                       <td className={arm.false_exit_rate > 0 ? "tone-danger" : "tone-emerald"}>
                         <div>{formatPct(arm.false_exit_rate * 100)}</div>

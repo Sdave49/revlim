@@ -68,9 +68,11 @@ class TrajectoryGeometry:
             phi_max = 0.0
         else:
             raw_max = -2.0
+            dot = np.dot
+            isfinite = math.isfinite
             for prev in self._window:
-                dot_val = float(np.dot(unit_vec, prev))
-                if not math.isfinite(dot_val):
+                dot_val = float(dot(unit_vec, prev))
+                if not isfinite(dot_val):
                     return GeometryMetrics(
                         phi_max=0.0,
                         q_ratio=1.0,
@@ -100,10 +102,13 @@ class TrajectoryGeometry:
         )
 
     def _validate_and_normalize(self, vector: np.ndarray) -> np.ndarray | None:
-        try:
-            arr = np.asarray(vector, dtype=np.float64)
-        except (TypeError, ValueError):
-            return None
+        if type(vector) is np.ndarray and vector.dtype == np.float64:
+            arr = vector
+        else:
+            try:
+                arr = np.asarray(vector, dtype=np.float64)
+            except (TypeError, ValueError):
+                return None
 
         if arr.ndim != 1 or arr.size == 0:
             return None
@@ -145,29 +150,32 @@ class TrajectoryGeometry:
         if len(self._window) < 2 or not self._step_diffs:
             return 1.0, 0
 
-        path_len = sum(norm for _, norm in self._step_diffs)
-        # Unit-sphere chord identity: ||u - v||^2 = 2 - 2*(u . v), avoiding vector subtraction.
-        net_dot = float(np.dot(self._window[-1], self._window[0]))
-        net_sq = max(0.0, 2.0 - 2.0 * net_dot) if math.isfinite(net_dot) else math.nan
-        net_disp = math.sqrt(net_sq) if math.isfinite(net_sq) else math.nan
-
-        if not math.isfinite(path_len) or not math.isfinite(net_disp):
-            return 1.0, 0
-
-        # Identical consecutive vectors imply zero forward progress.
-        q_ratio = 0.0 if path_len <= 1e-12 else min(1.0, max(0.0, net_disp / path_len))
-
+        dot = np.dot
+        isfinite = math.isfinite
+        path_len = 0.0
         k_rev = 0
         last_nonzero: tuple[np.ndarray, float] | None = None
         for d_cur, n_cur in self._step_diffs:
+            path_len += n_cur
             if n_cur <= 1e-9:
                 continue
             if last_nonzero is not None:
                 d_prev, n_prev = last_nonzero
-                cos_turn = float(np.dot(d_cur, d_prev)) / (n_cur * n_prev)
-                if math.isfinite(cos_turn) and cos_turn < -1e-6:
+                cos_turn = float(dot(d_cur, d_prev)) / (n_cur * n_prev)
+                if isfinite(cos_turn) and cos_turn < -1e-6:
                     k_rev += 1
             last_nonzero = (d_cur, n_cur)
+
+        # Unit-sphere chord identity: ||u - v||^2 = 2 - 2*(u . v), avoiding vector subtraction.
+        net_dot = float(dot(self._window[-1], self._window[0]))
+        net_sq = max(0.0, 2.0 - 2.0 * net_dot) if isfinite(net_dot) else math.nan
+        net_disp = math.sqrt(net_sq) if isfinite(net_sq) else math.nan
+
+        if not isfinite(path_len) or not isfinite(net_disp):
+            return 1.0, 0
+
+        # Identical consecutive vectors imply zero forward progress.
+        q_ratio = 0.0 if path_len <= 1e-12 else min(1.0, max(0.0, net_disp / path_len))
 
         return q_ratio, k_rev
 

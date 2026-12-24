@@ -89,6 +89,9 @@ class ArmParetoStats:
     fail_open_count: int
     iso_budget_cap_tokens: int | None
     categories: dict[str, dict[str, Any]]
+    mean_total_billed_tokens: float = 0.0
+    net_billed_tokens_saved_pct: float = 0.0
+    net_economic_verdict: str = "break_even"
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to plain finite JSON-ready dictionary."""
@@ -265,6 +268,37 @@ def compute_arm_stats(
         )
         categories_out[cat] = asdict(cat_breakdown)
 
+    billed_vals = [r.total_billed_tokens for r in completed]
+    mean_total_billed_tokens = _mean_finite(billed_vals)
+    net_billed_tokens_saved_pct = 0.0
+    if baseline_by_id is not None:
+        comp_by_id = {r.item_id: r for r in completed}
+        shared_billed = [
+            iid
+            for iid in sorted(comp_by_id.keys())
+            if iid in baseline_by_id
+            and comp_by_id[iid].total_billed_tokens > 0
+            and baseline_by_id[iid].total_billed_tokens > 0
+        ]
+        if shared_billed:
+            base_b_mean = _mean_finite(
+                [baseline_by_id[iid].total_billed_tokens for iid in shared_billed]
+            )
+            arm_b_mean = _mean_finite(
+                [comp_by_id[iid].total_billed_tokens for iid in shared_billed]
+            )
+            if base_b_mean > 0.0:
+                net_billed_tokens_saved_pct = _ensure_finite(
+                    ((base_b_mean - arm_b_mean) / base_b_mean) * 100.0,
+                    name="net_billed_tokens_saved_pct",
+                )
+    if net_billed_tokens_saved_pct > 0.01:
+        net_economic_verdict = "net_savings"
+    elif net_billed_tokens_saved_pct < -0.01:
+        net_economic_verdict = "net_loss"
+    else:
+        net_economic_verdict = "break_even"
+
     return ArmParetoStats(
         arm=arm,
         total_items=total_items,
@@ -289,6 +323,9 @@ def compute_arm_stats(
         fail_open_count=fail_open_count,
         iso_budget_cap_tokens=iso_budget_cap_tokens,
         categories=categories_out,
+        mean_total_billed_tokens=mean_total_billed_tokens,
+        net_billed_tokens_saved_pct=net_billed_tokens_saved_pct,
+        net_economic_verdict=net_economic_verdict,
     )
 
 

@@ -1,6 +1,6 @@
 import { isFiniteNumber } from "../lib/math";
 
-export const SCHEMA_VERSION = "1.0.0" as const;
+export const SCHEMA_VERSION = "2.0.0" as const;
 
 export const TELEMETRY_EVENT_TYPES = [
   "session_status",
@@ -53,7 +53,7 @@ export interface StepMetrics {
   jaccard_max: number;
   q_ratio: number;
   k_rev: number;
-  ner_ratio: number;
+  identifier_novelty_ratio: number;
   consecutive_strikes: number;
   eval_ms: number;
   decision: StepDecision;
@@ -157,6 +157,9 @@ export interface ArmParetoStats {
   fail_open_count: number;
   iso_budget_cap_tokens: number | null;
   categories: Record<string, CategoryBreakdown>;
+  mean_total_billed_tokens?: number;
+  net_billed_tokens_saved_pct?: number;
+  net_economic_verdict?: "net_savings" | "net_loss" | "break_even" | string;
 }
 
 export interface BenchmarkSummary {
@@ -233,6 +236,11 @@ export interface LiveHealthStatus {
   active_requests: number;
   trace_count: number;
   schema_version: string;
+  intervention_policy?: string;
+  enforce_breakeven_gate?: boolean;
+  allow_non_streaming_upgrade?: boolean;
+  abstain_on_fallback_embedder?: boolean;
+  abstain_on_uncalibrated_format?: boolean;
 }
 
 export interface CapabilityProbeResult {
@@ -274,7 +282,7 @@ const STEP_METRICS_REQUIRED_KEYS = [
   "jaccard_max",
   "q_ratio",
   "k_rev",
-  "ner_ratio",
+  "identifier_novelty_ratio",
   "consecutive_strikes",
   "eval_ms",
   "decision",
@@ -334,7 +342,7 @@ export function parseStepMetrics(raw: unknown): StepMetrics | null {
   const jaccard_max = raw.jaccard_max;
   const q_ratio = raw.q_ratio;
   const k_rev = raw.k_rev;
-  const ner_ratio = raw.ner_ratio;
+  const identifier_novelty_ratio = raw.identifier_novelty_ratio;
   const consecutive_strikes = raw.consecutive_strikes;
   const eval_ms = raw.eval_ms;
   const decision = raw.decision;
@@ -357,9 +365,9 @@ export function parseStepMetrics(raw: unknown): StepMetrics | null {
     q_ratio < 0 ||
     q_ratio > 1.0001 ||
     !isNonNegInt(k_rev) ||
-    !isFiniteNumber(ner_ratio) ||
-    ner_ratio < 0 ||
-    ner_ratio > 1 ||
+    !isFiniteNumber(identifier_novelty_ratio) ||
+    identifier_novelty_ratio < 0 ||
+    identifier_novelty_ratio > 1 ||
     !isNonNegInt(consecutive_strikes) ||
     !isFiniteNumber(eval_ms) ||
     eval_ms < 0 ||
@@ -394,7 +402,7 @@ export function parseStepMetrics(raw: unknown): StepMetrics | null {
     jaccard_max,
     q_ratio,
     k_rev,
-    ner_ratio,
+    identifier_novelty_ratio,
     consecutive_strikes,
     eval_ms,
     decision: decision as StepDecision,

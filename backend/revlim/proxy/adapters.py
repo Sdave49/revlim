@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import copy
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from revlim.config import RevLimSettings
+from revlim.core.usage import aggregate_logical_usage
 from revlim.proxy.capabilities import HeadroomStatus, ProviderKind
 from revlim.proxy.security import strip_hop_by_hop_headers
 
@@ -83,46 +84,19 @@ def _merge_usage(
     call2_usage: Mapping[str, Any] | None,
     *,
     est_call1_reasoning_tokens: int,
+    retries: Sequence[Mapping[str, Any]] = (),
+    call1_aborted: bool | None = None,
 ) -> dict[str, Any] | None:
-    """Merge Call-1 and Call-2 token usage counts without dropping reasoning tokens."""
-    if call1_usage is None and call2_usage is None:
-        if est_call1_reasoning_tokens <= 0:
-            return None
-        return {
-            "prompt_tokens": 0,
-            "completion_tokens": est_call1_reasoning_tokens,
-            "total_tokens": est_call1_reasoning_tokens,
-            "completion_tokens_details": {"reasoning_tokens": est_call1_reasoning_tokens},
-        }
-
-    c1 = dict(call1_usage or {})
-    c2 = dict(call2_usage or {})
-
-    c1_prompt = int(c1.get("prompt_tokens") or 0)
-    c2_prompt = int(c2.get("prompt_tokens") or 0)
-    prompt_tokens = c1_prompt if c1_prompt > 0 else c2_prompt
-
-    c1_comp = int(c1.get("completion_tokens") or 0)
-    c2_comp = int(c2.get("completion_tokens") or 0)
-    if c1_comp <= 0 and est_call1_reasoning_tokens > 0:
-        c1_comp = est_call1_reasoning_tokens
-    completion_tokens = c1_comp + c2_comp
-
-    merged: dict[str, Any] = {
-        "prompt_tokens": prompt_tokens,
-        "completion_tokens": completion_tokens,
-        "total_tokens": prompt_tokens + completion_tokens,
-    }
-
-    c1_details = c1.get("completion_tokens_details")
-    c2_details = c2.get("completion_tokens_details")
-    r1_raw = int(c1_details.get("reasoning_tokens") or 0) if isinstance(c1_details, Mapping) else 0
-    r1 = r1_raw if r1_raw > 0 else est_call1_reasoning_tokens
-    r2 = int(c2_details.get("reasoning_tokens") or 0) if isinstance(c2_details, Mapping) else 0
-    if r1 > 0 or r2 > 0:
-        merged["completion_tokens_details"] = {"reasoning_tokens": r1 + r2}
-
-    return merged
+    """Sum Call-1, Call-2, and retry usage across all upstream attempts."""
+    aborted = (call2_usage is not None) if call1_aborted is None else call1_aborted
+    ledger = aggregate_logical_usage(
+        call1_usage,
+        call2_usage,
+        retries=retries,
+        est_call1_reasoning_tokens=est_call1_reasoning_tokens,
+        call1_aborted=aborted,
+    )
+    return ledger.to_wire_usage()
 
 
 class ProviderAdapter(ABC):

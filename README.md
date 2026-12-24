@@ -1,8 +1,8 @@
-# RevLim
+# RevLim (`v0.4.0`)
 
 **The rev limiter for overthinking AI.**
 
-RevLim is a CPU-only local streaming proxy, real-time Control Room, and reproducible 3-arm benchmark that detects and safely interrupts reasoning LLM overthinking loops while protecting genuine self-correction pivots.
+RevLim is a CPU-only local OpenAI-compatible streaming proxy, real-time Control Room, and three-layer evaluation harness for monitoring and selectively interrupting reasoning-model overthinking loops—while protecting genuine self-correction pivots, enforcing conservative `ABSTAIN` gates, and reporting honest Call-1 + Call-2 billed token economics.
 
 **[Live Zero-Install Demo -> revlim.vercel.app](https://revlim.vercel.app)**
 
@@ -10,9 +10,13 @@ RevLim is a CPU-only local streaming proxy, real-time Control Room, and reproduc
 
 ## Why RevLim
 
-Reasoning models often spend hundreds of extra tokens re-verifying answers they have already found or oscillating between repeated intermediate steps. Fixed token caps cut spend, but they can also sever valid self-correction chains and hurt accuracy.
+Open-weight and distilled reasoning models can burn hundreds or thousands of extra tokens oscillating over answers they already found. Static token caps cut spend blindly and often sever genuine self-correction pivots.
 
-RevLim monitors the live stream on CPU (<15 ms budget), tracks semantic repetition (`phi_max`), forward progress (`q_ratio`), lexical overlap (`jaccard_max`), and entity novelty (`ner_ratio`), and triggers an early exit when repetition stalls after a provisional answer rather than during a genuine self-correction pivot.
+RevLim monitors visible reasoning streams on CPU (15 ms soft / 25 ms hard per-step CPU budget), tracks semantic repetition (`phi_max`), forward trajectory progress (`q_ratio`), lexical overlap (`jaccard_max`), and entity novelty (`identifier_novelty_ratio`), and applies a calibrated risk + `ABSTAIN` policy before interrupting:
+
+- **Default safe onboarding (`observe` mode):** Zero request-body mutation, zero stream upgrades, full telemetry and `usage_ledger` visibility.
+- **Opt-in active early exit (`active` mode):** Aborts stalled loops only on visible-CoT runtimes (`FULL_ACTIVE` / `GATED_ACTIVE`), automatically abstaining on hidden/encrypted/signed reasoning (`WATCHDOG_ONLY`), prompt-injection cues, silent embedder fallback, uncalibrated non-English prose, or negative Call-2 break-even ROI (`REVLIM_ENFORCE_BREAKEVEN_GATE=1`).
+- **Honest net-billed accounting:** Every request records Call 1, Call 2, and retries separately in `usage_ledger` with explicit `provider_exact` vs. `partial_estimated` provenance so Call-2 re-prefill costs are never hidden behind Call-1-only token cuts.
 
 ---
 
@@ -24,53 +28,55 @@ RevLim monitors the live stream on CPU (<15 ms budget), tracks semantic repetiti
 
 ---
 
-## Verified Benchmark Results (Offline Tier-0 Suite)
+## Three-Layer Evaluation & Honest Scope
 
-Evaluated across **15 items x 3 arms (45 checked, 313 telemetry events)** spanning four behavioral categories: *Oscillation Loop*, *Self-Correction Pivot*, *Clean Reasoning*, and *Dual-Mode Watchdog & Tools*.
+RevLim separates synthetic regression checks from held-out splits and live-provider economics. Full tables, Wilson & paired-bootstrap 95% confidence intervals, and an honest trade-off comparison against **PUMA**, **TRACES**, **LYNX**, and native provider effort controls live in **[`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)**.
 
-| Arm | Accuracy | Mean Reasoning Tokens | Tokens Saved | Detector P99 | False Exit Rate | Harmful Exits |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Observe Baseline** | 100.0% (15/15) | 462.4 | +0.0% | 1.75 ms | 0.0% | 0 |
-| **RevLim Active** | **100.0% (15/15)** | **347.5** | **+24.8%** | **11.17 ms** | **0.0%** | **0** |
-| **Fixed Token Cap (B=348)** | 80.0% (12/15) | 301.9 | +34.7% | 2.29 ms | 50.0% | 3 |
+- **Tier 0 (`tier0_offline_contract`):** Deterministic 15-item x 3-arm contract suite verifying parser/detector/ledger integrity (`verify-recorded: PASS`). Synthetic contract proof only—never presented as live ROI.
+- **Tier 1 (`tier1_replay_split`):** Disjoint stratified calibration vs. held-out replay splits (`validate_disjoint_split` leakage guard) with frozen thresholds and 95% CIs.
+- **Executed Losing-Workload Proof:** On long-prompt (~1,600-token) / short-remaining-tail loops, ungated Call-2 handoff saves **+15.7%** Call-1 reasoning tokens while losing **-16.3%** total billed tokens (`net_loss`) due to Call-2 re-prefill. Enabling `REVLIM_ENFORCE_BREAKEVEN_GATE=1` detects negative ROI, abstains on 3/3 requests (`breakeven_rejected:negative_cost_roi`), and holds net billed impact at **0.0%**.
+- **Tier 2 (`tier2_live_eval`):** Multi-model live evaluation harness (`revlim bench --mode live` / `live_harness.py`) for real provider runs with full `usage_ledger` accounting.
 
-> **Takeaway:** `RevLim Active` preserves **100.0% accuracy** with **0.0% false exits** while cutting reasoning tokens by **24.8%**, whereas an iso-budget fixed cap drops to 80.0% accuracy with 3 harmful exits.
+---
+
+## Provider & Runtime Matrix
+
+See **[`docs/PROVIDERS.md`](docs/PROVIDERS.md)** for the full contract-tested compatibility table (`backend/revlim/proxy/provider_matrix.py`):
+
+| Runtime / Provider | Active Capability | Notes |
+| :--- | :--- | :--- |
+| **vLLM / llama.cpp / Ollama (Local)** | `FULL_ACTIVE` | Visible CoT (`reasoning_content` or `<think>`), local cancellation |
+| **OpenRouter (Visible CoT open-weight)** | `GATED_ACTIVE` | RPM/RPD headroom gated; Call-2 re-prefill tracked in `usage_ledger` |
+| **OpenAI (`o1`/`o3`/`o4`/`gpt-5`), Anthropic (`Claude 3.7+/4`), Gemini (`2.5`/`3`), Encrypted CoT** | `WATCHDOG_ONLY` | Hidden/encrypted/signed reasoning; active early exit refused |
+| **Generic Hosted OpenAI-Compatible** | `WATCHDOG_LOOP_BREAKER` | Conservative default until contract-tested and calibrated |
 
 ---
 
 ## Architecture
 
-- **`backend/revlim/` (Python 3.13 + FastAPI + Uvicorn + wsproto + NumPy):** Local OpenAI-compatible streaming proxy (`127.0.0.1:18789`), CPU-only semantic geometry and lexical detector, pivot protection, fail-open latency guards, WebSocket telemetry broadcast, and deterministic 3-arm benchmark runner with `--verify-recorded` integrity checks.
-- **`frontend/` (React + TypeScript + Vite):** Control Room UI with custom SVG visualizations:
-  - **2D PCA Trajectory** - maps reasoning steps in 2D semantic space so loops and pivots are easy to inspect.
-  - **Reasoning Dynamics Timeline** - overlays `phi_max`, `q_ratio`, `jaccard_max`, `ner_ratio`, the `0.35` NER pivot threshold, and per-step CPU `eval_ms`.
-  - **Pareto Frontier & Collapsible Engineer Inspector** - compares 3-arm accuracy vs. token savings with expandable raw telemetry and event logs.
-- **Dual Build Targets:**
-  - `npm --prefix frontend run build` (`dist/`) - full Control Room with `LiveWorkspace` for local `revlim serve` streams.
-  - `npm --prefix frontend run build:demo` (`dist-demo/`) - static Vercel showcase that excludes `LiveWorkspace` and enforces `connect-src 'none'`.
+- **`backend/revlim/` (Python 3.12+ / 3.13 + FastAPI + Uvicorn + wsproto + NumPy):**
+  - Loopback streaming proxy (`127.0.0.1:18789`), format-aware streaming segmenter (protects code fences, LaTeX display math, JSON blocks, and multilingual boundaries), RevLim-GSR detector, calibrated risk/`ABSTAIN`/drift policy, Call-2 stage instrumentation, and full `usage_ledger`.
+  - Pure-ASGI security middleware (`LoopbackHostMiddleware`, `MaxBodySizeMiddleware`), SSRF URL validator, hop-by-hop/secret scrubbing, and schema-v2.0.0 WebSocket telemetry.
+- **`frontend/` (React 19 + TypeScript + Vite):**
+  - Control Room UI with 2D PCA trajectory, Reasoning Dynamics timeline (`phi_max`, `q_ratio`, `jaccard_max`, `identifier_novelty_ratio`, `eval_ms`), Pareto comparison with net-billed honesty surfacing, and collapsible inspector.
+  - Dual build targets: `npm --prefix frontend run build` (`dist/`) for full local Control Room and `npm --prefix frontend run build:demo` (`dist-demo/`) excluding `LiveWorkspace` with `connect-src 'none'`.
 
 ---
 
-## Security & Privacy Model
+## Security, Privacy & Documentation
 
-- **Loopback-only proxy default:** `revlim serve` binds to `127.0.0.1:18789` unless overridden with `--allow-non-loopback`.
-- **RAM-only session tokens:** Live Mode isolates session tokens from persistent storage and passes them via `X-RevLim-Token`, dropping active sockets on proxy URL changes.
-- **Strict Demo CSP:** `vercel.json` serves Demo Mode with `connect-src 'none'`, `frame-ancestors 'none'`, `object-src 'none'`, and `Referrer-Policy: no-referrer`.
-- **Secret scrubbing:** API keys and authorization headers are redacted across CLI output, logs, and recorded benchmark artifacts.
-
----
-
-## Requirements
-
-- **Python:** Standard GIL Python 3.13 (`>=3.13,<3.14`)
-- **Node.js:** Node.js 24 LTS + npm
-- **OS:** Windows 11 primary target (CI verified on `windows-latest` and `ubuntu-latest`)
+- **[`SECURITY.md`](SECURITY.md):** Vulnerability reporting, default security posture, and operator hardening checklist.
+- **[`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md):** Trust zones, SSRF/CSWSH/ReDoS/prompt-injection/code-exec mitigations.
+- **[`docs/PROVIDERS.md`](docs/PROVIDERS.md):** Contract-tested provider & runtime compatibility matrix.
+- **[`docs/BENCHMARKS.md`](docs/BENCHMARKS.md):** Executed Tier-0, Tier-1, losing-workload, and Tier-2 evaluation methodology.
+- **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** & **[`SPEC.md`](SPEC.md):** System design and detector contracts.
+- **[`CHANGELOG.md`](CHANGELOG.md):** Release history.
 
 ---
 
 ## Quickstart (Windows 11 PowerShell)
 
-### 1. Install & Verify Environment
+### 1. Install & Verify
 
 ```powershell
 py -3.13 -m venv .venv
@@ -81,58 +87,24 @@ $env:REVLIM_OFFLINE_TIER0 = "1"
 .\.venv\Scripts\revlim.exe doctor
 ```
 
-### 2. Run the Local Proxy + Live Control Room
-
-Terminal 1 - start the local proxy:
+### 2. Start Locally (Recommended `observe` First)
 
 ```powershell
+# Safe read-only onboarding (zero request-body mutation):
+.\.venv\Scripts\revlim.exe serve --mode observe --host 127.0.0.1 --port 18789 --offline-tier0
+
+# Opt-in active mode with break-even ROI gate enabled:
+$env:REVLIM_ENFORCE_BREAKEVEN_GATE = "1"
 .\.venv\Scripts\revlim.exe serve --mode active --host 127.0.0.1 --port 18789 --offline-tier0
 ```
 
-Terminal 2 - start the frontend:
+Set `$env:REVLIM_ALLOW_NON_STREAMING_UPGRADE = "0"` if downstream clients require strict raw non-streaming JSON parity.
 
-```powershell
-npm --prefix frontend ci
-npm --prefix frontend run dev
-```
-
-Copy the session token printed by `revlim serve` into the Live Control Room connection panel to inspect live reasoning streams.
-
-### 3. Run & Verify the Reproducible Benchmark
-
-Offline deterministic 3-arm suite (no API key required):
-
-```powershell
-.\.venv\Scripts\revlim.exe bench `
-  --mode offline `
-  --suite offline_core `
-  --arms observe_baseline revlim_active fixed_token_cap `
-  --offline-tier0 `
-  --output-dir artifacts/offline-core
-
-.\.venv\Scripts\revlim.exe bench --verify-recorded artifacts/offline-core
-```
-
-Live upstream suite (requires `OPENROUTER_API_KEY`):
-
-```powershell
-$env:OPENROUTER_API_KEY = "sk-or-v1-..."
-.\.venv\Scripts\revlim.exe bench `
-  --mode live `
-  --suite live `
-  --arms observe_baseline revlim_active fixed_token_cap `
-  --output-dir artifacts/live-run
-
-.\.venv\Scripts\revlim.exe bench --verify-recorded artifacts/live-run
-```
-
----
-
-## Verification Commands
+### 3. Run Verification Gates
 
 ```powershell
 .\.venv\Scripts\ruff.exe check backend
-.\.venv\Scripts\python.exe -m pytest backend/tests -v
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
 npm --prefix frontend test -- --run
 npm --prefix frontend run build
 npm --prefix frontend run build:demo
@@ -140,8 +112,6 @@ npm --prefix frontend run build:demo
 
 ---
 
-## Documentation & License
+## License
 
-- Technical specification: [`SPEC.md`](SPEC.md)
-- Implementation log: [`PROGRESS.md`](PROGRESS.md)
-- License: MIT - see [`LICENSE`](LICENSE)
+MIT

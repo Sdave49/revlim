@@ -17,7 +17,7 @@ from revlim.detector import StepEvaluation, build_fail_open_metrics
 from revlim.proxy.capabilities import CapabilityMode, ProviderKind
 from revlim.proxy.security import scrub_text_with_secrets
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "2.0.0"
 
 
 def now_ms() -> int:
@@ -168,6 +168,10 @@ def build_stream_complete_envelope(
     usage: Mapping[str, Any] | None,
     settings: RevLimSettings,
     extra_secrets: Iterable[str] = (),
+    usage_ledger: Mapping[str, Any] | None = None,
+    policy_decision: Mapping[str, Any] | None = None,
+    intervention_stage: Mapping[str, Any] | None = None,
+    segmenter_delay: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a schema-valid stream_complete telemetry envelope."""
     clean_reason = (
@@ -194,6 +198,42 @@ def build_stream_complete_envelope(
                 _scrub_value(dict(usage), settings, extra_secrets=extra_secrets)
                 if usage is not None
                 else None
+            ),
+            **(
+                {
+                    "usage_ledger": _scrub_value(
+                        dict(usage_ledger), settings, extra_secrets=extra_secrets
+                    )
+                }
+                if usage_ledger is not None
+                else {}
+            ),
+            **(
+                {
+                    "policy_decision": _scrub_value(
+                        dict(policy_decision), settings, extra_secrets=extra_secrets
+                    )
+                }
+                if policy_decision is not None
+                else {}
+            ),
+            **(
+                {
+                    "intervention_stage": _scrub_value(
+                        dict(intervention_stage), settings, extra_secrets=extra_secrets
+                    )
+                }
+                if intervention_stage is not None
+                else {}
+            ),
+            **(
+                {
+                    "segmenter_delay": _scrub_value(
+                        dict(segmenter_delay), settings, extra_secrets=extra_secrets
+                    )
+                }
+                if segmenter_delay is not None
+                else {}
             ),
         },
     )
