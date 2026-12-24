@@ -355,7 +355,11 @@ class ProxyOrchestrator:
         )
         tools_present = request_has_tools(payload)
         stream_requested = bool(payload.get("stream", False))
-        stream_upgraded = (not stream_requested) and capability.allows_any_intervention
+        stream_upgraded = (
+            (not stream_requested)
+            and capability.allows_any_intervention
+            and self.settings.allow_non_streaming_upgrade
+        )
 
         target_url = _join_chat_completions_url(validated_base)
         upstream_headers = adapter.build_upstream_headers(incoming_headers, self.settings)

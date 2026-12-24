@@ -203,6 +203,7 @@ class RevLimSettings(BaseSettings):
     abstain_on_uncalibrated_format: bool = True
     enforce_breakeven_gate: bool = False
     require_verified_model_profile: bool = False
+    allow_non_streaming_upgrade: bool = True
     upstream_base_url: str = DEFAULT_UPSTREAM_BASE_URL
     allowed_upstream_hosts: tuple[str, ...] = DEFAULT_ALLOWED_UPSTREAM_HOSTS
     extra_upstream_hosts: _ExtraHostsType = ()

@@ -466,7 +466,7 @@ async def test_proxy_abstains_on_prompt_injection_and_records_call2_stage_teleme
         is_call2 = any(
             isinstance(m, dict)
             and m.get("role") == "user"
-            and "concise final answer" in str(m.get("content", "")).lower()
+            and "your reasoning has converged" in str(m.get("content", "")).lower()
             for m in body.get("messages", [])
         )
         if is_call2:
