@@ -162,7 +162,7 @@ def create_app(
 
     app = FastAPI(
         title="RevLim Local Proxy",
-        version="0.2.0",
+        version="0.4.0",
         lifespan=lifespan,
         max_body_size=None,
     )
@@ -207,6 +207,11 @@ def create_app(
                 "schema_version": SCHEMA_VERSION,
                 "seatbelt_enabled": True,
                 "seatbelt_mode": request.app.state.seatbelt.config.default_mode,
+                "intervention_policy": cfg.intervention_policy,
+                "enforce_breakeven_gate": cfg.enforce_breakeven_gate,
+                "allow_non_streaming_upgrade": cfg.allow_non_streaming_upgrade,
+                "abstain_on_fallback_embedder": cfg.abstain_on_fallback_embedder,
+                "abstain_on_uncalibrated_format": cfg.abstain_on_uncalibrated_format,
             }
         )
 

@@ -157,6 +157,9 @@ export interface ArmParetoStats {
   fail_open_count: number;
   iso_budget_cap_tokens: number | null;
   categories: Record<string, CategoryBreakdown>;
+  mean_total_billed_tokens?: number;
+  net_billed_tokens_saved_pct?: number;
+  net_economic_verdict?: "net_savings" | "net_loss" | "break_even" | string;
 }
 
 export interface BenchmarkSummary {
@@ -233,6 +236,11 @@ export interface LiveHealthStatus {
   active_requests: number;
   trace_count: number;
   schema_version: string;
+  intervention_policy?: string;
+  enforce_breakeven_gate?: boolean;
+  allow_non_streaming_upgrade?: boolean;
+  abstain_on_fallback_embedder?: boolean;
+  abstain_on_uncalibrated_format?: boolean;
 }
 
 export interface CapabilityProbeResult {
